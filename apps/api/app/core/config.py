@@ -1,0 +1,20 @@
+from typing import Optional
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+class Settings(BaseSettings):
+    PROJECT_NAME: str = "ProspectLens"
+    VERSION: str = "0.1.0"
+    ENVIRONMENT: str = "development"
+    DATABASE_URL: str = "sqlite:///./prospectlens.db"
+    
+    # Discovery provider settings
+    OVERPASS_URL: str = "https://api.overpass.ch/v1/interpreter"
+    OVERPASS_API_KEY: Optional[str] = None
+    NOMINATIM_URL: str = "https://nominatim.openstreetmap.org/search"
+    OVERPASS_TIMEOUT: int = 25
+    HTTP_TIMEOUT: float = 30.0
+    CACHE_TTL_SECONDS: int = 3600
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+settings = Settings()
