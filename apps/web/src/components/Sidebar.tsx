@@ -1,14 +1,15 @@
+import Link from 'next/link';
+
 interface SidebarProps {
   activeTab: string;
-  setActiveTab: (tab: string) => void;
 }
 
-export const Sidebar = ({ activeTab, setActiveTab }: SidebarProps) => {
+export const Sidebar = ({ activeTab }: SidebarProps) => {
   const navItems = [
-    { id: 'overview', label: 'Overview' },
-    { id: 'discover', label: 'Discover Businesses' },
-    { id: 'saved', label: 'Saved Leads' },
-    { id: 'settings', label: 'Settings' },
+    { id: 'overview', label: 'Overview', href: '/' },
+    { id: 'discover', label: 'Discover Businesses', href: '/' },
+    { id: 'saved', label: 'Saved Leads', href: '/leads' },
+    { id: 'settings', label: 'Settings', href: '/settings' },
   ];
 
   return (
@@ -19,17 +20,17 @@ export const Sidebar = ({ activeTab, setActiveTab }: SidebarProps) => {
       </div>
       <nav className="flex-1 p-4 space-y-1">
         {navItems.map((item) => (
-          <button
+          <Link
             key={item.id}
-            onClick={() => setActiveTab(item.id)}
-            className={`w-full text-left px-3 py-2 rounded text-sm transition-colors ${
+            href={item.href}
+            className={`block w-full text-left px-3 py-2 rounded text-sm transition-colors ${
               activeTab === item.id
                 ? 'bg-zinc-800 text-zinc-100 font-medium'
                 : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'
             }`}
           >
             {item.label}
-          </button>
+          </Link>
         ))}
       </nav>
       <div className="p-4 border-t border-zinc-800 text-xs text-zinc-600">

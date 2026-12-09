@@ -1,0 +1,155 @@
+from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+from typing import List, Optional
+import logging
+
+from app.models.business import BusinessModel
+from app.models.lead import LeadModel, LeadStatusEnum
+from app.schemas.lead import LeadCreate, LeadUpdate, LeadStatus
+
+logger = logging.getLogger(__name__)
+
+class LeadError(Exception):
+    def __init__(self, message: str, status_code: int = 400):
+        super().__init__(message)
+        self.status_code = status_code
+
+class LeadNotFoundError(LeadError):
+    def __init__(self, message: str = "Lead not found."):
+        super().__init__(message, status_code=404)
+
+class DuplicateLeadError(LeadError):
+    def __init__(self, message: str = "This business is already saved as a lead."):
+        super().__init__(message, status_code=409)
+
+class LeadService:
+    def create_lead(self, db: Session, payload: LeadCreate) -> LeadModel:
+        # Resolve business details
+        biz_data = None
+        if payload.business:
+            biz_data = payload.business.model_dump()
+        else:
+            biz_data = {
+                "osm_id": payload.osm_id,
+                "name": payload.name,
+                "category": payload.category,
+                "address": payload.address,
+                "city": payload.city,
+                "phone": payload.phone,
+                "website": payload.website,
+                "website_status": payload.website_status.value if hasattr(payload.website_status, "value") else payload.website_status,
+                "latitude": payload.latitude,
+                "longitude": payload.longitude,
+                "source": payload.source or "openstreetmap"
+            }
+
+        osm_id = biz_data.get("osm_id")
+        source = biz_data.get("source", "openstreetmap")
+        name = biz_data.get("name")
+        category = biz_data.get("category")
+        city = biz_data.get("city")
+
+        if not osm_id or not name or not category or not city:
+            raise LeadError("Missing required business fields (osm_id, name, category, city).", status_code=400)
+
+        try:
+            # Check if business already exists by (source, osm_id)
+            business = db.query(BusinessModel).filter(
+                BusinessModel.source == source,
+                BusinessModel.osm_id == osm_id
+            ).first()
+
+            if not business:
+                business = BusinessModel(
+                    source=source,
+                    osm_id=osm_id,
+                    name=name,
+                    category=category,
+                    address=biz_data.get("address"),
+                    city=city,
+                    phone=biz_data.get("phone"),
+                    website=biz_data.get("website"),
+                    website_status=biz_data.get("website_status", "Unknown"),
+                    latitude=biz_data.get("latitude"),
+                    longitude=biz_data.get("longitude")
+                )
+                db.add(business)
+                db.flush() # Flush to get business.id without committing transaction yet
+
+            # Check if lead already exists for this business
+            existing_lead = db.query(LeadModel).filter(LeadModel.business_id == business.id).first()
+            if existing_lead:
+                raise DuplicateLeadError("This business is already saved as a lead.")
+
+            status_val = payload.status.value if hasattr(payload.status, "value") else (payload.status or LeadStatusEnum.NEW.value)
+
+            lead = LeadModel(
+                business_id=business.id,
+                status=status_val,
+                notes=payload.notes,
+                follow_up_date=payload.follow_up_date
+            )
+            db.add(lead)
+            db.commit()
+            db.refresh(lead)
+            return lead
+
+        except DuplicateLeadError:
+            db.rollback()
+            raise
+        except IntegrityError as e:
+            db.rollback()
+            logger.error("Database integrity error while creating lead: %s", str(e))
+            raise DuplicateLeadError("A lead or business record with this identifier already exists.")
+        except Exception as e:
+            db.rollback()
+            if isinstance(e, LeadError):
+                raise
+            logger.error("Unexpected error while creating lead: %s", str(e))
+            raise LeadError(f"Failed to create lead: {str(e)}", status_code=500)
+
+    def get_leads(self, db: Session, status: Optional[str] = None, skip: int = 0, limit: int = 50) -> List[LeadModel]:
+        query = db.query(LeadModel)
+        if status:
+            query = query.filter(LeadModel.status == status)
+        return query.offset(skip).limit(limit).all()
+
+    def get_lead_by_id(self, db: Session, lead_id: int) -> LeadModel:
+        lead = db.query(LeadModel).filter(LeadModel.id == lead_id).first()
+        if not lead:
+            raise LeadNotFoundError(f"Lead with id {lead_id} not found.")
+        return lead
+
+    def update_lead(self, db: Session, lead_id: int, payload: LeadUpdate) -> LeadModel:
+        lead = self.get_lead_by_id(db, lead_id)
+
+        update_data = payload.model_dump(exclude_unset=True)
+        if "status" in update_data and update_data["status"] is not None:
+            val = update_data["status"]
+            lead.status = val.value if hasattr(val, "value") else val
+        if "notes" in update_data:
+            lead.notes = update_data["notes"]
+        if "follow_up_date" in update_data:
+            lead.follow_up_date = update_data["follow_up_date"]
+
+        try:
+            db.commit()
+            db.refresh(lead)
+            return lead
+        except Exception as e:
+            db.rollback()
+            logger.error("Error updating lead id %d: %s", lead_id, str(e))
+            raise LeadError(f"Failed to update lead: {str(e)}", status_code=500)
+
+    def delete_lead(self, db: Session, lead_id: int) -> bool:
+        lead = self.get_lead_by_id(db, lead_id)
+        try:
+            db.delete(lead)
+            db.commit()
+            return True
+        except Exception as e:
+            db.rollback()
+            logger.error("Error deleting lead id %d: %s", lead_id, str(e))
+            raise LeadError(f"Failed to delete lead: {str(e)}", status_code=500)
+
+lead_service = LeadService()
