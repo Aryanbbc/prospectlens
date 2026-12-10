@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     OVERPASS_TIMEOUT: int = 25
     HTTP_TIMEOUT: float = 30.0
     CACHE_TTL_SECONDS: int = 3600
+    SLOW_RESPONSE_THRESHOLD_MS: float = 2000.0
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

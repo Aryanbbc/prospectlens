@@ -1,16 +1,33 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.core.database import engine, Base
-from app.models import BusinessModel, LeadModel, WebsiteAuditModel
+from contextlib import asynccontextmanager
+from app.core.database import engine, Base, SessionLocal
+from app.models import BusinessModel, LeadModel, WebsiteAuditModel, SignalDefinition, DetectedOpportunity
 from app.api.routes import discovery, leads, website_audits
+from app.services.intelligence import intelligence_service
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup: Seed signal definitions safely using a dedicated session
+    db = SessionLocal()
+    try:
+        intelligence_service.seed_signal_definitions(db)
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).error("Failed to seed signal definitions on startup: %s", str(e))
+    finally:
+        db.close()
+    yield
+    # Shutdown: clean up if needed
 
 app = FastAPI(
     title="ProspectLens API",
     description="Open-source business discovery and website intelligence platform.",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(

@@ -47,6 +47,15 @@ class WebsiteAuditService:
         db.add(audit_model)
         db.commit()
         db.refresh(audit_model)
+
+        # 4. Trigger signal detection asynchronously / synchronously
+        try:
+            from app.services.intelligence import intelligence_service
+            intelligence_service.detect_opportunities_for_audit(audit_model.id)
+        except Exception as e:
+            # Audit is already committed, log detection error but don't fail audit workflow
+            logger.error("Failed to generate opportunity signals for audit %d: %s", audit_model.id, str(e))
+
         return audit_model
 
     def get_lead_audits(self, db: Session, lead_id: int) -> List[WebsiteAuditModel]:
