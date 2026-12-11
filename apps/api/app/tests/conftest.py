@@ -35,3 +35,9 @@ def override_db_dependency(db_session):
     app.dependency_overrides[get_db] = override_get_db
     yield
     app.dependency_overrides.clear()
+
+@pytest.fixture(autouse=True)
+def seed_signals(setup_db, db_session):
+    from app.services.intelligence import intelligence_service
+    intelligence_service.seed_signal_definitions(db_session)
+    yield

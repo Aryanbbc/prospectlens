@@ -40,6 +40,6 @@ class WebsiteAuditModel(Base):
     image_count = Column(Integer, default=0)
     images_with_alt_count = Column(Integer, default=0)
 
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=True)
 
     lead = relationship("LeadModel")

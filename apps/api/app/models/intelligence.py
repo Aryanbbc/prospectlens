@@ -20,7 +20,6 @@ class DetectedOpportunity(Base):
     lead_id = Column(Integer, ForeignKey("leads.id"), nullable=False, index=True)
     audit_id = Column(Integer, ForeignKey("website_audits.id"), nullable=False, index=True)
     signal_id = Column(String, ForeignKey("signal_definitions.signal_id"), nullable=False, index=True)
-
     evidence = Column(JSON, nullable=True)
     detected_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     algorithm_version = Column(String, nullable=False, default="1.0.0")
@@ -31,4 +30,24 @@ class DetectedOpportunity(Base):
 
     __table_args__ = (
         UniqueConstraint('audit_id', 'signal_id', name='_audit_signal_uc'),
+    )
+
+class LeadScoreSnapshot(Base):
+    __tablename__ = "lead_score_snapshots"
+
+    id = Column(Integer, primary_key=True, index=True)
+    lead_id = Column(Integer, ForeignKey("leads.id"), nullable=False, index=True)
+    audit_id = Column(Integer, ForeignKey("website_audits.id"), nullable=True, index=True)
+    score = Column(Integer, nullable=True)
+    status = Column(String, nullable=False) # "complete", "partial", "stale", "unavailable"
+    algorithm_version = Column(String, nullable=False, default="1.0.0")
+    breakdown = Column(JSON, nullable=False)
+    config_snapshot = Column(JSON, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+
+    lead = relationship("LeadModel")
+    audit = relationship("WebsiteAuditModel")
+
+    __table_args__ = (
+        UniqueConstraint('audit_id', 'algorithm_version', name='_audit_algo_uc'),
     )
