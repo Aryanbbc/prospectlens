@@ -35,7 +35,8 @@ Confidence levels in detection evidence impact the score:
 Scores are persisted as `LeadScoreSnapshot` records. This ensures:
 - **Idempotency**: Same audit + same algorithm version returns an existing snapshot.
 - **History**: A new audit for the same lead creates a *new* snapshot.
-- **Reproducibility**: The `breakdown` JSON field stores the exact calculation parameters.
+- **Reproducibility**: The `breakdown` JSON field stores the exact calculation parameters. As of Phase 7.4 M1 remediation, each `signals_considered` entry also snapshots the signal `title`/`explanation` (and `metadata_source="snapshot"`) at scoring time, so later `SignalDefinition` edits cannot rewrite historical explanations. Legacy snapshots without captured metadata are surfaced by the API with `null` title/explanation and `metadata_source="unavailable"` rather than being silently enriched from current definitions.
+- **Category vs raw total**: `calculation.raw_total` aggregates all signal contributions, while `category_totals` reports only the strongest contribution per category. The final score derives from `raw_total`, capped at 100.
 
 ## Architecture
 - **Two-Tier Transaction**: Audit persistence (Transaction A) is independent of signal evaluation and scoring (Transaction B).

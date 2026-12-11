@@ -41,3 +41,24 @@ def seed_signals(setup_db, db_session):
     from app.services.intelligence import intelligence_service
     intelligence_service.seed_signal_definitions(db_session)
     yield
+
+@pytest.fixture
+def sample_business_db(db_session):
+    from app.models.business import BusinessModel
+    from app.models.lead import LeadModel
+    """Create a sample business and lead in the test database."""
+    biz = BusinessModel(
+        source="openstreetmap",
+        osm_id="node/8888",
+        name="Test Cafe",
+        category="cafe",
+        city="Test City",
+        website="http://example.com",
+    )
+    db_session.add(biz)
+    db_session.commit()
+
+    lead = LeadModel(business_id=biz.id)
+    db_session.add(lead)
+    db_session.commit()
+    return lead

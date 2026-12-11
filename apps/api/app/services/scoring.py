@@ -347,6 +347,12 @@ class ScoringService:
                 signals_considered.append(
                     {
                         "signal_id": signal_id,
+                        # Snapshot human-readable metadata at scoring time so
+                        # later SignalDefinition edits cannot rewrite history.
+                        # Explicit nulls when no definition was available.
+                        "title": sig_def.title if sig_def else None,
+                        "explanation": sig_def.explanation if sig_def else None,
+                        "metadata_source": "snapshot",
                         "severity": severity,
                         "confidence": confidence,
                         "base_points": contrib["base_points"],
@@ -500,6 +506,16 @@ class ScoringService:
             raise
         finally:
             db.close()
+
+    @staticmethod
+    def get_latest_snapshot(lead_id: int, db) -> Optional[LeadScoreSnapshot]:
+        """Retrieve the latest score snapshot for a lead."""
+        return (
+            db.query(LeadScoreSnapshot)
+            .filter(LeadScoreSnapshot.lead_id == lead_id)
+            .order_by(LeadScoreSnapshot.created_at.desc())
+            .first()
+        )
 
     # ------------------------------------------------------------------
     # Public API: score a lead

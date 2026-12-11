@@ -6,6 +6,8 @@ from typing import List, Optional
 from app.core.database import get_db
 from app.schemas.lead import LeadCreate, LeadUpdate, LeadResult, LeadStatus
 from app.services.leads import lead_service, LeadError, LeadNotFoundError, DuplicateLeadError
+from app.services.scoring import ScoringService
+from app.schemas.intelligence import LeadScoreResponse
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -61,6 +63,65 @@ def update_lead(lead_id: int, payload: LeadUpdate, db: Session = Depends(get_db)
     except Exception as e:
         logger.error("Error updating lead id %d: %s", lead_id, str(e))
         raise HTTPException(status_code=500, detail="Internal server error while updating lead.")
+
+@router.get("/{lead_id}/score", response_model=LeadScoreResponse)
+def get_lead_score(lead_id: int, db: Session = Depends(get_db)):
+    try:
+        # 1. Verify lead exists (raises LeadNotFoundError if not found)
+        lead_service.get_lead_by_id(db, lead_id)
+
+        # 2. Retrieve latest score snapshot
+        snapshot = ScoringService.get_latest_snapshot(lead_id, db)
+        if not snapshot:
+            raise HTTPException(status_code=404, detail=f"No score snapshot found for lead id {lead_id}.")
+
+        # 3. Return persisted breakdown verbatim. Never enrich from the
+        # current SignalDefinition table: historical explanations must
+        # remain stable. Legacy snapshots predating metadata capture
+        # lack title/explanation/metadata_source keys; surface those
+        # explicitly as unavailable instead of silently enriching.
+        breakdown = dict(snapshot.breakdown or {})
+        signals_considered = breakdown.get("signals_considered", []) or []
+
+        normalized_signals = []
+        for sig in signals_considered:
+            sig_data = dict(sig) if isinstance(sig, dict) else {}
+            if "metadata_source" in sig_data:
+                # Captured at scoring time (values may legitimately be null
+                # when no definition existed then).
+                sig_data.setdefault("title", None)
+                sig_data.setdefault("explanation", None)
+            elif "title" in sig_data or "explanation" in sig_data:
+                sig_data["metadata_source"] = "snapshot"
+                sig_data.setdefault("title", None)
+                sig_data.setdefault("explanation", None)
+            else:
+                # Legacy snapshot: metadata was never captured.
+                sig_data["title"] = None
+                sig_data["explanation"] = None
+                sig_data["metadata_source"] = "unavailable"
+            normalized_signals.append(sig_data)
+
+        return {
+            "lead_id": snapshot.lead_id,
+            "score": snapshot.score,
+            "status": snapshot.status,
+            "algorithm_version": snapshot.algorithm_version,
+            "snapshot_id": snapshot.id,
+            "source_audit_id": snapshot.audit_id,
+            "created_at": snapshot.created_at,
+            "signals_considered": normalized_signals,
+            "signals_excluded": breakdown.get("signals_excluded", []) or [],
+            "category_totals": breakdown.get("category_totals", {}) or {},
+            "calculation": breakdown.get("calculation", {}) or {},
+        }
+    except LeadNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("Error retrieving score for lead id %d: %s", lead_id, str(e))
+        raise HTTPException(status_code=500, detail="Internal server error while retrieving lead score.")
 
 @router.delete("/{lead_id}")
 def delete_lead(lead_id: int, db: Session = Depends(get_db)):
