@@ -292,3 +292,36 @@ selection is unchanged. No new endpoint; no scoring-formula changes.
     the winner's snapshot — a subsequent retry reuses the committed one.
 - Clean audits legitimately persist score-0 `complete` snapshots per
   Phase 7.3 semantics.
+
+---
+
+# Phase 8.3.1 — Google Maps Provider Migration
+
+## Map provider
+`/map` uses the Google Maps JavaScript API (`@googlemaps/js-api-loader`,
+`@googlemaps/markerclusterer`): `AdvancedMarkerElement` pins (blue =
+website listed, amber = no website listed, grey = unknown; violet/enlarged
+when selected) clustered by `MarkerClusterer` with a custom
+blue→violet count renderer. Leaflet/OSM tiles are no longer used for the
+basemap; **business discovery data still comes from the existing OSM
+backend API** (attribution retained in the page footer). Markers render
+only for businesses with real API-returned coordinates; others remain in
+the results list marked "Location not mapped".
+
+## API key configuration
+Browser key from `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` (see
+`apps/web/.env.example`): create a Browser/HTTP-referrer key in Google
+Cloud Console, restrict it to the **Maps JavaScript API only** and to
+authorized website referrers (e.g. `http://localhost:3000/*`, your
+production domain), and enable billing. `DEMO_MAP_ID` is used unless
+`NEXT_PUBLIC_GOOGLE_MAP_ID` is set (configure a Cloud-based Map ID to
+apply dark styling to the basemap itself). Missing key → setup guidance
+overlay (search/list still work; no silent OSM fallback, no fabricated
+map). Invalid key / disabled API / missing billing → visible auth-failure
+message via Google's `gm_authFailure` hook and loader error handling.
+
+## External action
+The selected-business panel includes **View on Google Maps ↗**
+(`https://www.google.com/maps/search/?api=1&query=lat,lng` with real
+coordinates, or encoded name/address/city fallback), opened in a new tab
+with `rel="noopener noreferrer"`. This works without any API key.
