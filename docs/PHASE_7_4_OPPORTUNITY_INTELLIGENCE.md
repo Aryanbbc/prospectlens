@@ -251,3 +251,44 @@ business names/explanations, keyboard-visible focus rings on links/buttons.
 - `npm run lint`: passed.
 - `npm run build`: passed.
 - **Browser-level desktop/mobile visual verification: NOT yet performed.**
+
+---
+
+# Phase 7.5 — Automatic Scoring Pipeline Integration
+
+## Production flow
+`WebsiteAuditService.run_audit` now runs three isolated transactions:
+1. **Transaction A** — fetch + persist `WebsiteAudit` (existing behaviour).
+2. **Transaction B** — `IntelligenceService.detect_opportunities_for_audit`
+   in its own session (existing behaviour).
+3. **Transaction C** — only after successful detection,
+   `ScoringService.score_lead(lead_id, audit_id=<just-created audit>)`
+   in its own sessions; persists the `LeadScoreSnapshot`.
+
+`ScoringService.score_lead()`/`calculate_score()` gained an optional
+backward-compatible `audit_id` parameter. When supplied, the audit is
+fetched by exact ID **and** lead_id — a concurrent newer audit cannot
+redirect the calculation, and another lead's audit yields the existing
+UNAVAILABLE result. Without `audit_id`, established latest-audit
+selection is unchanged. No new endpoint; no scoring-formula changes.
+
+## Failure isolation
+- Audit fetch/persist failure: existing behaviour; detection/scoring never run.
+- Detection failure: audit preserved, error logged, **no scoring attempted**
+  (never score incomplete detection), audit response unchanged (201).
+- Scoring failure: audit and committed `DetectedOpportunity` rows preserved,
+  only scoring writes roll back (own sessions), failure logged with
+  `lead_id` + `audit_id` context, audit response stays successful (201).
+  A later `score_lead(lead_id, audit_id=...)` retry is idempotent via the
+  `(audit_id, algorithm_version)` unique constraint:
+  - **Sequential retries** find the existing snapshot (same `audit_id` +
+    `algorithm_version`) and reuse/return it without creating a duplicate.
+  - The unique constraint **prevents duplicate snapshot rows** in all cases.
+  - **Genuinely simultaneous** scoring attempts can both pass the initial
+    existence check before either commits; the losing insert then raises
+    `IntegrityError`, which is rolled back and logged by the audit
+    orchestration as a nonfatal scoring failure (the audit response
+    remains successful). The losing caller does not automatically receive
+    the winner's snapshot — a subsequent retry reuses the committed one.
+- Clean audits legitimately persist score-0 `complete` snapshots per
+  Phase 7.3 semantics.

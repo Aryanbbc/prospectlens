@@ -216,6 +216,7 @@ class ScoringService:
     def calculate_score(
         lead_id: int,
         as_of: Optional[datetime] = None,
+        audit_id: Optional[int] = None,
     ) -> Dict[str, Any]:
         """Calculate the prospect opportunity score for a lead.
 
@@ -227,8 +228,21 @@ class ScoringService:
 
         db = SessionLocal()
         try:
-            # 1. Identify the source audit
-            audit = ScoringService._pick_source_audit(lead_id, db)
+            # 1. Identify the source audit. When audit_id is given, score
+            # exactly that audit (must belong to this lead) so a concurrent
+            # newer audit cannot redirect the calculation; otherwise use
+            # the established latest-audit selection.
+            if audit_id is not None:
+                audit = (
+                    db.query(WebsiteAuditModel)
+                    .filter(
+                        WebsiteAuditModel.id == audit_id,
+                        WebsiteAuditModel.lead_id == lead_id,
+                    )
+                    .first()
+                )
+            else:
+                audit = ScoringService._pick_source_audit(lead_id, db)
             if audit is None:
                 return {
                     "score": 0,
@@ -527,6 +541,7 @@ class ScoringService:
         lead_id: int,
         as_of: Optional[datetime] = None,
         config_fingerprint: Optional[Dict[str, Any]] = None,
+        audit_id: Optional[int] = None,
     )-> Dict[str, Any]:
         """Full scoring pipeline: calculate + persist.
 
@@ -534,7 +549,7 @@ class ScoringService:
         LeadScoreSnapshot (idempotent w.r.t. same audit+algorithm).
         """
         # Step 1: Calculate the score (calculate_score internally creates its own session)
-        result = ScoringService.calculate_score(lead_id, as_of=as_of)
+        result = ScoringService.calculate_score(lead_id, as_of=as_of, audit_id=audit_id)
 
         # Step 2: Persist the snapshot (idempotent)
         # We need a fresh session for persistence

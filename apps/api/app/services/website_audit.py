@@ -48,13 +48,28 @@ class WebsiteAuditService:
         db.commit()
         db.refresh(audit_model)
 
-        # 4. Trigger signal detection asynchronously / synchronously
+        # 4. Trigger signal detection (Transaction B, own session inside
+        # the intelligence service), then automatic scoring (Transaction C,
+        # own sessions inside the scoring service). The audit above is
+        # already committed, so neither failure can lose it; scoring
+        # failures are logged with lead/audit context and never fail the
+        # audit response. Scoring targets this exact audit_id so a
+        # concurrent newer audit cannot redirect the calculation.
         try:
             from app.services.intelligence import intelligence_service
             intelligence_service.detect_opportunities_for_audit(audit_model.id)
         except Exception as e:
             # Audit is already committed, log detection error but don't fail audit workflow
             logger.error("Failed to generate opportunity signals for audit %d: %s", audit_model.id, str(e))
+        else:
+            try:
+                from app.services.scoring import ScoringService
+                ScoringService.score_lead(lead_id, audit_id=audit_model.id)
+            except Exception as e:
+                logger.error(
+                    "Failed to score lead %d for audit %d: %s",
+                    lead_id, audit_model.id, str(e),
+                )
 
         return audit_model
 
