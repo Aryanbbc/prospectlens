@@ -4,6 +4,7 @@ from typing import List, Optional
 import logging
 
 from app.models.business import BusinessModel
+from app.models.intelligence import LeadScoreSnapshot
 from app.models.lead import LeadModel, LeadStatusEnum
 from app.schemas.lead import LeadCreate, LeadUpdate, LeadStatus
 
@@ -108,11 +109,58 @@ class LeadService:
             logger.error("Unexpected error while creating lead: %s", str(e))
             raise LeadError(f"Failed to create lead: {str(e)}", status_code=500)
 
-    def get_leads(self, db: Session, status: Optional[str] = None, skip: int = 0, limit: int = 50) -> List[LeadModel]:
-        query = db.query(LeadModel)
+    def get_leads(self, db: Session, status: Optional[str] = None, skip: int = 0, limit: int = 50,
+                  sort_by: Optional[str] = None, order: str = "desc") -> List[LeadModel]:
+        """List leads, optionally sorted by latest opportunity score.
+
+        Latest snapshot per lead is selected database-side via a correlated
+        subquery (created_at DESC, id DESC tie-breaker), outer-joined so
+        unscored leads remain visible with score=None. Sorting happens in
+        SQL before offset/limit. Unscored leads (no snapshot or null score)
+        sort last in both directions (score IS NULL first key), with
+        LeadModel.id ASC as deterministic tie-breaker. When sort_by is not
+        "score", existing default (unordered) behaviour is preserved.
+        Read-only: never triggers scoring.
+        """
+        latest_snapshot_id = (
+            db.query(LeadScoreSnapshot.id)
+            .filter(LeadScoreSnapshot.lead_id == LeadModel.id)
+            .order_by(LeadScoreSnapshot.created_at.desc(), LeadScoreSnapshot.id.desc())
+            .limit(1)
+            .correlate(LeadModel)
+            .scalar_subquery()
+        )
+
+        query = (
+            db.query(
+                LeadModel,
+                LeadScoreSnapshot.score,
+                LeadScoreSnapshot.id,
+                LeadScoreSnapshot.algorithm_version,
+            )
+            .outerjoin(LeadScoreSnapshot, LeadScoreSnapshot.id == latest_snapshot_id)
+        )
         if status:
             query = query.filter(LeadModel.status == status)
-        return query.offset(skip).limit(limit).all()
+        if sort_by == "score":
+            score_order = (
+                LeadScoreSnapshot.score.desc() if order == "desc"
+                else LeadScoreSnapshot.score.asc()
+            )
+            query = query.order_by(
+                LeadScoreSnapshot.score.is_(None).asc(),
+                score_order,
+                LeadModel.id.asc(),
+            )
+
+        rows = query.offset(skip).limit(limit).all()
+        leads = []
+        for lead, score, snapshot_id, algorithm_version in rows:
+            lead.opportunity_score = score
+            lead.score_snapshot_id = snapshot_id
+            lead.score_algorithm_version = algorithm_version
+            leads.append(lead)
+        return leads
 
     def get_lead_by_id(self, db: Session, lead_id: int) -> LeadModel:
         lead = db.query(LeadModel).filter(LeadModel.id == lead_id).first()

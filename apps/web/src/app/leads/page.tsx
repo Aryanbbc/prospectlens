@@ -24,6 +24,8 @@ export default function LeadsPage() {
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  // Opportunity-score sorting is server-side and distinct from name sorting.
+  const [scoreSort, setScoreSort] = useState<'none' | 'desc' | 'asc'>('none');
 
   // Modal / Editing state
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
@@ -43,7 +45,15 @@ export default function LeadsPage() {
       setIsLoading(true);
       setError(null);
       try {
-        const data = await getLeads();
+        const data = await getLeads(
+          scoreSort !== 'none'
+            ? {
+                status: selectedStatusFilter !== 'all' ? selectedStatusFilter : undefined,
+                sortByScore: true,
+                order: scoreSort,
+              }
+            : undefined
+        );
         if (isMounted) setLeads(data);
       } catch (err: unknown) {
         if (isMounted) setError(err instanceof Error ? err.message : 'Failed to load saved leads.');
@@ -53,7 +63,7 @@ export default function LeadsPage() {
     }
     load();
     return () => { isMounted = false; };
-  }, []);
+  }, [scoreSort, selectedStatusFilter]);
 
   const handleOpenEdit = (lead: Lead) => {
     setEditingLead(lead);
@@ -72,7 +82,17 @@ export default function LeadsPage() {
         notes: editNotes,
         follow_up_date: editFollowUp ? new Date(editFollowUp).toISOString() : null,
       });
-      setLeads((prev) => prev.map((l) => (l.id === updated.id ? updated : l)));
+      setLeads((prev) => prev.map((l) => {
+        if (l.id !== updated.id) return l;
+        // Single-lead responses don't carry latest-score metadata; preserve it.
+        return {
+          ...l,
+          ...updated,
+          opportunity_score: updated.opportunity_score ?? l.opportunity_score ?? null,
+          score_snapshot_id: updated.score_snapshot_id ?? l.score_snapshot_id ?? null,
+          score_algorithm_version: updated.score_algorithm_version ?? l.score_algorithm_version ?? null,
+        };
+      }));
       setEditingLead(null);
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'Failed to update lead');
@@ -108,13 +128,17 @@ export default function LeadsPage() {
       );
     }
 
-    items.sort((a, b) => {
-      const comp = a.business.name.localeCompare(b.business.name);
-      return sortOrder === 'asc' ? comp : -comp;
-    });
+    // When score sorting is active, order comes from the backend
+    // (preserved through filters); otherwise sort by name as before.
+    if (scoreSort === 'none') {
+      items.sort((a, b) => {
+        const comp = a.business.name.localeCompare(b.business.name);
+        return sortOrder === 'asc' ? comp : -comp;
+      });
+    }
 
     return items;
-  }, [leads, selectedStatusFilter, searchQuery, sortOrder]);
+  }, [leads, selectedStatusFilter, searchQuery, sortOrder, scoreSort]);
 
   return (
     <div className="flex h-screen bg-zinc-950 text-zinc-100">
@@ -159,11 +183,23 @@ export default function LeadsPage() {
 
               <select
                 value={sortOrder}
+                disabled={scoreSort !== 'none'}
                 onChange={(e) => setSortOrder(e.target.value as 'asc' | 'desc')}
-                className="bg-zinc-950 border border-zinc-800 rounded px-3 py-1.5 text-xs text-zinc-300 focus:outline-none focus:border-zinc-700"
+                className="bg-zinc-950 border border-zinc-800 rounded px-3 py-1.5 text-xs text-zinc-300 focus:outline-none focus:border-zinc-700 disabled:opacity-40"
               >
                 <option value="asc">Name (A-Z)</option>
                 <option value="desc">Name (Z-A)</option>
+              </select>
+
+              <select
+                value={scoreSort}
+                onChange={(e) => setScoreSort(e.target.value as 'none' | 'desc' | 'asc')}
+                className="bg-zinc-950 border border-zinc-800 rounded px-3 py-1.5 text-xs text-zinc-300 focus:outline-none focus:border-zinc-700"
+                aria-label="Sort by opportunity score"
+              >
+                <option value="none">Score: off</option>
+                <option value="desc">Opportunity score (high → low)</option>
+                <option value="asc">Opportunity score (low → high)</option>
               </select>
             </div>
           </div>
@@ -210,6 +246,21 @@ export default function LeadsPage() {
 
                     <div className="flex items-center gap-2 mb-3">
                       <WebsiteStatusBadge status={lead.business.website_status} />
+                    </div>
+
+                    <div className="mb-3">
+                      {lead.opportunity_score != null ? (
+                        <p className="text-xs text-zinc-300">
+                          Opportunity score:{' '}
+                          <span className="font-semibold text-zinc-100">{lead.opportunity_score}</span>
+                          <span className="text-zinc-500"> / 100</span>
+                          <span className="block text-[10px] text-zinc-500 mt-0.5">
+                            Observed website improvement opportunities
+                          </span>
+                        </p>
+                      ) : (
+                        <p className="text-xs text-zinc-500">Not scored</p>
+                      )}
                     </div>
 
                     <div className="pt-3 border-t border-zinc-800 space-y-1.5 text-xs">

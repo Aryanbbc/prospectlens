@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, JSON, Float, UniqueConstraint
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, JSON, Float, UniqueConstraint, Index
 from datetime import datetime, timezone
 from app.core.database import Base
 from sqlalchemy.orm import relationship
@@ -50,4 +50,7 @@ class LeadScoreSnapshot(Base):
 
     __table_args__ = (
         UniqueConstraint('audit_id', 'algorithm_version', name='_audit_algo_uc'),
+        # Accelerates latest-snapshot-per-lead selection in lead listing:
+        # filter by lead_id, order by created_at DESC, id DESC.
+        Index('ix_lead_score_snapshots_lead_created_id', 'lead_id', 'created_at', 'id'),
     )

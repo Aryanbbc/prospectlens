@@ -42,8 +42,19 @@ export async function saveLead(leadData: Record<string, unknown>): Promise<Lead>
   return response.json();
 }
 
-export async function getLeads(status?: string): Promise<Lead[]> {
-  const url = status ? `${API_BASE_URL}/api/v1/leads?status=${status}` : `${API_BASE_URL}/api/v1/leads`;
+export async function getLeads(options?: {
+  status?: string;
+  sortByScore?: boolean;
+  order?: 'asc' | 'desc';
+}): Promise<Lead[]> {
+  const params = new URLSearchParams();
+  if (options?.status) params.set('status', options.status);
+  if (options?.sortByScore) {
+    params.set('sort_by', 'score');
+    params.set('order', options.order ?? 'desc');
+  }
+  const qs = params.toString();
+  const url = qs ? `${API_BASE_URL}/api/v1/leads?${qs}` : `${API_BASE_URL}/api/v1/leads`;
   const response = await fetch(url);
 
   if (!response.ok) {

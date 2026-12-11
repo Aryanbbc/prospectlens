@@ -66,3 +66,68 @@ values are returned faithfully as persisted.
   `metadata_source="unavailable"` with `null` title/explanation.
 - No migration/backfill of legacy snapshots is performed.
 - The endpoint is read-only and never recalculates scores.
+
+---
+
+# Milestone 2 — Lead Prioritization & Score Sorting
+
+## Query parameters
+`GET /api/v1/leads` now accepts optional `sort_by=score` and `order=asc|desc`
+(default `desc` when sorting by score). Examples:
+
+- `GET /api/v1/leads?sort_by=score&order=desc`
+- `GET /api/v1/leads?sort_by=score&order=asc`
+- Combined with existing params: `?status=new&sort_by=score&order=desc&skip=0&limit=50`
+
+Invalid `sort_by`/`order` values return FastAPI's standard `422` validation
+response. There is no backend text-search parameter (search remains a
+frontend-only filter, as before).
+
+## Latest snapshot selection
+Each lead's score comes from exactly one snapshot: the correlated subquery
+selecting snapshot `id` for that lead ordered by `created_at DESC, id DESC`
+(deterministic tie-break), outer-joined in a single list query. Historical
+snapshots never duplicate a lead, algorithm versions are never combined,
+and sorting happens in SQL **before** `offset`/`limit` pagination (so
+pages reflect global score order, without overlap). Existing `status`
+filter and pagination semantics are preserved; without `sort_by=score`
+the previous default (unordered) behaviour is unchanged.
+
+## Response fields
+List items (`LeadResult`) additionally expose:
+- `opportunity_score` — latest snapshot score, or `null` if unscored.
+- `score_snapshot_id` — latest snapshot id, or `null`.
+- `score_algorithm_version` — latest snapshot's version, or `null`.
+
+Single-lead create/get/update responses carry these as `null` defaults
+(they are populated by the list endpoint).
+
+## Unscored leads
+Leads with no snapshot (or a null score) remain visible with
+`opportunity_score=null` and sort **last in both directions**
+(`score IS NULL` is the primary sort key). Ties break deterministically
+by lead `id ASC` in both directions.
+
+## Read-only retrieval
+Listing never invokes scoring: no `score_lead`/`calculate_score`/
+`persist_snapshot` calls, no recalculation, no writes, no network calls.
+The frontend displays the server-provided score verbatim and performs no
+score computation.
+
+## Database index
+Added composite index `ix_lead_score_snapshots_lead_created_id`
+on `(lead_id, created_at, id)` in `LeadScoreSnapshot.__table_args__`.
+It accelerates the latest-snapshot subquery (equality on `lead_id`,
+ordered scan by `created_at DESC, id DESC`) used by every list request.
+Created by `Base.metadata.create_all` on fresh databases; this project
+has no migration system, so existing databases should create the index
+manually (e.g. `CREATE INDEX IF NOT EXISTS ...`) to benefit — the query
+remains correct without it.
+
+## Frontend
+Saved Leads page: each card shows `Opportunity score: N / 100`
+("Observed website improvement opportunities") or `Not scored`; a distinct
+score-sort select (high→low / low→high / off) drives backend
+`sort_by=score&order=...` and disables the name-sort select while active.
+Existing loading/error/empty states, status pills, and client-side search
+are preserved.

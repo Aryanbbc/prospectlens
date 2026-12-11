@@ -1,7 +1,7 @@
 import logging
 from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy.orm import Session
-from typing import List, Optional
+from typing import List, Optional, Literal
 
 from app.core.database import get_db
 from app.schemas.lead import LeadCreate, LeadUpdate, LeadResult, LeadStatus
@@ -31,11 +31,13 @@ def list_leads(
     status: Optional[LeadStatus] = Query(None, description="Filter by lead status"),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
+    sort_by: Optional[Literal["score"]] = Query(None, description="Sort field; only 'score' is supported"),
+    order: Literal["asc", "desc"] = Query("desc", description="Sort direction for sort_by=score: 'asc' or 'desc'"),
     db: Session = Depends(get_db)
 ):
     try:
         status_val = status.value if status else None
-        return lead_service.get_leads(db, status=status_val, skip=skip, limit=limit)
+        return lead_service.get_leads(db, status=status_val, skip=skip, limit=limit, sort_by=sort_by, order=order)
     except Exception as e:
         logger.error("Error listing leads: %s", str(e))
         raise HTTPException(status_code=500, detail="Internal server error while retrieving leads.")

@@ -48,5 +48,10 @@ class LeadResult(BaseModel):
     created_at: datetime
     updated_at: datetime
     business: BusinessResult
+    # Latest LeadScoreSnapshot metadata (populated by the list endpoint;
+    # null for unscored leads / single-lead responses)
+    opportunity_score: Optional[int] = None
+    score_snapshot_id: Optional[int] = None
+    score_algorithm_version: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
