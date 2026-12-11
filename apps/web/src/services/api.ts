@@ -1,6 +1,7 @@
 import { Business } from '../types/business';
 import { Lead } from '../types/lead';
 import { WebsiteAuditResult } from '../types/website-audit';
+import { InsightsResponse } from '../types/intelligence';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
 
@@ -116,6 +117,16 @@ export async function getWebsiteAudit(auditId: number): Promise<WebsiteAuditResu
 
   if (!response.ok) {
     throw new Error('Failed to fetch website audit.');
+  }
+
+  return response.json();
+}
+
+export async function getInsights(limit: number = 10): Promise<InsightsResponse> {
+  const response = await fetch(`${API_BASE_URL}/api/v1/intelligence/insights?limit=${limit}`);
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch intelligence insights.');
   }
 
   return response.json();

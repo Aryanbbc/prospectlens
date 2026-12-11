@@ -197,3 +197,57 @@ should run:
   Phase 7.3 by design) — sections are complementary, not additive.
 - Null-timestamp audits are reported as unknown-age, never assigned a
   fabricated age.
+
+---
+
+# Milestone 3b — Intelligence Dashboard (Frontend)
+
+## Route & data source
+Frontend route: `/intelligence` (Sidebar "Overview" → `/intelligence`,
+active state via `activeTab="overview"`). The page makes a single fetch on
+mount (and on Refresh/Retry) through `getInsights(limit = 10)` in
+`apps/web/src/services/api.ts` to
+`GET /api/v1/intelligence/insights?limit=10`, using the existing
+`API_BASE_URL` and error-handling conventions. No polling, no per-card
+requests, no client-side scoring or aggregation — every number, score,
+age, and count rendered is the backend value verbatim.
+
+## Sections & semantics
+- **Overview metrics** — the six `summary` counts exactly as returned
+  (total/scored neutral; critical red; stale amber; unknown-age muted).
+- **Critical Findings** — findings from each lead's **latest recorded
+  audit** whose *current* `SignalDefinition.severity` is critical.
+  Title/explanation come from the current definition
+  (`metadata_source="current_definition"`), falling back to
+  "Signal metadata unavailable" when null — never invented. This differs
+  deliberately from M1 score explanations, which are historically
+  snapshotted inside `LeadScoreSnapshot.breakdown` and remain stable.
+  Copy states these are recorded-audit findings, not live re-verified defects.
+- **Highest Opportunity Scores** — latest persisted snapshots (M2 policy),
+  exact scores, snapshot date, algorithm version, and source-audit
+  status/date where available. Caption: "Observed website improvement
+  opportunities" — scores imply no business quality, revenue, or intent.
+- **Stale Audit Evidence** — backend-classified latest audits **strictly
+  older than 90 days** (exactly 90 is not stale), showing the real
+  `audit_age_days` and latest-snapshot metadata. Means "re-audit
+  recommended", never "currently broken".
+- **Unknown Audit Age** — latest audits with a null timestamp, labelled
+  "Audit age unknown"; no age is fabricated or shown as zero.
+- **Category Breakdown** — backend SQL aggregation over **all severities**
+  on latest audits (distinct affected leads + finding counts), explicitly
+  distinguished in UI copy from the critical-only section.
+- Insight rows link to the generic `/leads` page. **Per-lead deep links
+  are not implemented.**
+
+## States & responsiveness
+Loading spinner, error banner with Retry, and per-section empty states for
+critical findings, high scores, stale, unknown-age, and categories; null
+metadata/timestamps/score fields degrade to explicit fallbacks. Layout is
+responsive within the existing dark zinc design system: metrics grid
+2 → 3 → 6 columns, wrapping rows with `break-words` protection for long
+business names/explanations, keyboard-visible focus rings on links/buttons.
+
+## Release verification note
+- `npm run lint`: passed.
+- `npm run build`: passed.
+- **Browser-level desktop/mobile visual verification: NOT yet performed.**

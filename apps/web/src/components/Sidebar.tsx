@@ -6,7 +6,7 @@ interface SidebarProps {
 
 export const Sidebar = ({ activeTab }: SidebarProps) => {
   const navItems = [
-    { id: 'overview', label: 'Overview', href: '/' },
+    { id: 'overview', label: 'Overview', href: '/intelligence' },
     { id: 'discover', label: 'Discover Businesses', href: '/' },
     { id: 'saved', label: 'Saved Leads', href: '/leads' },
     { id: 'settings', label: 'Settings', href: '/settings' },
