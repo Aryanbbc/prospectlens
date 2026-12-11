@@ -288,6 +288,18 @@ select.pl-input option { background: #0a0a0a; color: #ece7db; }
   animation: pl-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Hero entrance (CSS-only): base styles are the final visible state, so
+   markup is identical on server and client and visible without JS.
+   The animation merely enhances it when motion is allowed. */
+@keyframes pl-rise {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.pl-rise {
+  animation: pl-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--rise-delay, 0ms);
+}
+
 @keyframes pl-pulse-dot {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.25; }
@@ -308,11 +320,44 @@ select.pl-input option { background: #0a0a0a; color: #ece7db; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .pl-fade-up, .pl-pulse-dot, .pl-spinner { animation: none; }
+  .pl-fade-up, .pl-pulse-dot, .pl-spinner, .pl-rise { animation: none; }
   .pl-surface-hover:hover { transform: none; }
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Explicit app-level "Full motion" (Settings) overrides the OS rule above
+   for first-party CSS animations: higher specificity than the media-query
+   class rules. The blanket transition kill is scoped off here by re-listing
+   the animated utilities only; generic color/background transitions remain
+   governed by the OS rule, which is acceptable for state feedback. */
+html[data-motion="full"] .pl-rise {
+  animation: pl-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--rise-delay, 0ms);
+}
+html[data-motion="full"] .pl-fade-up {
+  animation: pl-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html[data-motion="full"] .pl-pulse-dot {
+  animation: pl-pulse-dot 2.2s ease-in-out infinite;
+}
+html[data-motion="full"] .pl-spinner {
+  animation: pl-spin 0.7s linear infinite;
+}
+
+/* Application-level reduced motion (Settings → Motion), mirrors the OS rule
+   above. Set via <html data-motion="reduce"> by MotionPreferenceApplier. */
+html[data-motion="reduce"] { scroll-behavior: auto; }
+html[data-motion="reduce"] .pl-fade-up,
+html[data-motion="reduce"] .pl-pulse-dot,
+html[data-motion="reduce"] .pl-spinner,
+html[data-motion="reduce"] .pl-rise { animation: none; }
+html[data-motion="reduce"] .pl-surface-hover:hover { transform: none; }
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  transition-duration: 0.01ms !important;
 }

@@ -11,7 +11,7 @@ interface SearchBarProps {
   isLoading: boolean;
 }
 
-const CATEGORIES = [
+export const BUSINESS_CATEGORIES = [
   "restaurant",
   "cafe",
   "dentist",
@@ -58,7 +58,7 @@ export const SearchBar = ({
           onChange={(e) => setCategory(e.target.value)}
           className="pl-input capitalize"
         >
-          {CATEGORIES.map((cat) => (
+          {BUSINESS_CATEGORIES.map((cat) => (
             <option key={cat} value={cat} className="capitalize">
               {cat}
             </option>

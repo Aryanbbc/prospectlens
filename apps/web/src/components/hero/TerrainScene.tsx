@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -74,6 +74,15 @@ export default function TerrainScene({
     geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     return geo;
   }, [particleCount]);
+
+  // Geometries are passed to meshes as props, so R3F does not dispose them
+  // automatically — release GPU buffers explicitly on unmount.
+  useEffect(() => {
+    return () => {
+      terrainGeometry.dispose();
+      particleGeometry.dispose();
+    };
+  }, [terrainGeometry, particleGeometry]);
 
   useFrame((state, delta) => {
     if (reducedMotion) return;

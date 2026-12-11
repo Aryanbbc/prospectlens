@@ -8,6 +8,7 @@ import { WebsiteStatusBadge } from '@/components/WebsiteStatusBadge';
 import { searchBusinesses, saveLead, runWebsiteAudit } from '@/services/api';
 import { Business } from '@/types/business';
 import type { WebsiteAuditResult } from '@/types/website-audit';
+import { loadDiscoveryDefaults } from '@/lib/preferences';
 
 const CATEGORIES = ['cafe', 'restaurant', 'dentist', 'gym', 'salon', 'hotel', 'pharmacy', 'supermarket'] as const;
 const STATUS_FILTERS = ['All', 'Website listed', 'No website listed', 'Unknown'] as const;
@@ -50,6 +51,17 @@ export default function MapPage() {
   const [city, setCity] = useState('Vijayawada, India');
   const [category, setCategory] = useState<string>('cafe');
   const [limit, setLimit] = useState(50);
+
+  // Settings → discovery defaults (applied once, post-hydration).
+  // Post-hydration load avoids SSR/client value mismatch on controlled inputs.
+  /* eslint-disable react-hooks/set-state-in-effect -- one-time preference load */
+  useEffect(() => {
+    const d = loadDiscoveryDefaults();
+    setCity(d.city);
+    setCategory(d.category);
+    setLimit(d.limit);
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [results, setResults] = useState<Business[]>([]);
   const [selected, setSelected] = useState<Business | null>(null);

@@ -6,7 +6,11 @@ class Settings(BaseSettings):
     VERSION: str = "0.1.0"
     ENVIRONMENT: str = "development"
     DATABASE_URL: str = "sqlite:///./prospectlens.db"
-    
+
+    # Comma-separated browser origins allowed by CORS (frontend URLs).
+    # Production example: "https://app.example.com,https://www.example.com"
+    CORS_ORIGINS: str = "http://localhost:3000"
+
     # Discovery provider settings
     OVERPASS_URL: str = "https://api.overpass.ch/v1/interpreter"
     OVERPASS_API_KEY: Optional[str] = None

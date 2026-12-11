@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { SearchBar } from "@/components/SearchBar";
 import { BusinessResults } from "@/components/BusinessResults";
 import { CinematicHero } from "@/components/hero/CinematicHero";
 import { searchBusinesses } from "@/services/api";
 import { Business } from "@/types/business";
+import { loadDiscoveryDefaults } from "@/lib/preferences";
 
 const STATUS_FILTERS = ["All", "Website listed", "No website listed"] as const;
 
@@ -14,6 +15,17 @@ export default function Home() {
   const [city, setCity] = useState("Vijayawada, India");
   const [category, setCategory] = useState("cafe");
   const [limit, setLimit] = useState(50);
+
+  // Settings → discovery defaults (applied once, post-hydration).
+  // Post-hydration load avoids SSR/client value mismatch on controlled inputs.
+  /* eslint-disable react-hooks/set-state-in-effect -- one-time preference load */
+  useEffect(() => {
+    const d = loadDiscoveryDefaults();
+    setCity(d.city);
+    setCategory(d.category);
+    setLimit(d.limit);
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
   const [results, setResults] = useState<Business[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

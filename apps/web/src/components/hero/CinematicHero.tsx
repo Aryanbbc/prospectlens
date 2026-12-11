@@ -1,7 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
 import { HeroCanvas } from "./HeroCanvas";
 
 const PIPELINE = [
@@ -11,58 +11,44 @@ const PIPELINE = [
   { index: "04", label: "Explain" },
 ] as const;
 
-const container = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.11, delayChildren: 0.15 } },
-};
-
-const item = {
-  hidden: { opacity: 0, y: 22 },
-  show: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.85, ease: [0.22, 1, 0.36, 1] as const },
-  },
-};
-
+/**
+ * Hero content is server-rendered in its final, visible state. Entrance
+ * motion is a CSS enhancement (.pl-rise, staggered via --rise-delay) that
+ * is disabled wholesale under reduced motion (OS media query or the
+ * Settings app-level preference) — so SSR and first client paint always
+ * agree, and the content is visible even if JavaScript never runs.
+ */
 export function CinematicHero() {
-  const reduced = useReducedMotion();
+  const rise = (delayMs: number): CSSProperties =>
+    ({ "--rise-delay": `${delayMs}ms` }) as CSSProperties;
 
   return (
     <section className="relative flex min-h-[92svh] flex-col justify-end overflow-hidden md:min-h-[100svh]">
       <HeroCanvas />
 
-      <motion.div
-        variants={container}
-        initial={reduced ? "show" : "hidden"}
-        animate="show"
-        className="relative z-10 mx-auto w-full max-w-7xl px-5 pb-10 pt-32 sm:px-8 md:pb-14"
-      >
-        <motion.p variants={item} className="pl-eyebrow flex items-center gap-3">
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pb-10 pt-32 sm:px-8 md:pb-14">
+        <p className="pl-eyebrow pl-rise flex items-center gap-3" style={rise(150)}>
           <span className="pl-pulse-dot inline-block h-1.5 w-1.5 rounded-full bg-bone" aria-hidden="true" />
           ProspectLens — Lead Intelligence over terrain
-        </motion.p>
+        </p>
 
-        <motion.h1
-          variants={item}
-          className="pl-display mt-6 max-w-4xl text-[13.5vw] uppercase text-bone sm:text-7xl lg:text-[6.5rem]"
+        <h1
+          className="pl-display pl-rise mt-6 max-w-4xl text-[13.5vw] uppercase text-bone sm:text-7xl lg:text-[6.5rem]"
+          style={rise(260)}
         >
           Find the businesses
           <br />
           the internet{" "}
           <span className="pl-serif-accent normal-case text-bone-dim">forgot.</span>
-        </motion.h1>
+        </h1>
 
-        <motion.p
-          variants={item}
-          className="mt-6 max-w-xl text-[15px] leading-relaxed text-fog"
-        >
+        <p className="pl-rise mt-6 max-w-xl text-[15px] leading-relaxed text-fog" style={rise(370)}>
           ProspectLens surveys the local business landscape, audits what each
           business shows online, and scores the opportunity — every point
           explained, every claim tied to evidence.
-        </motion.p>
+        </p>
 
-        <motion.div variants={item} className="mt-9 flex flex-wrap items-center gap-3">
+        <div className="pl-rise mt-9 flex flex-wrap items-center gap-3" style={rise(480)}>
           <a href="#discover" className="pl-btn-primary">
             Begin discovery
             <span aria-hidden="true">↓</span>
@@ -74,12 +60,9 @@ export function CinematicHero() {
           <Link href="/intelligence" className="pl-btn-ghost hidden sm:inline-flex">
             Intelligence overview
           </Link>
-        </motion.div>
+        </div>
 
-        <motion.div
-          variants={item}
-          className="mt-14 border-t border-line/70 pt-5 md:mt-20"
-        >
+        <div className="pl-rise mt-14 border-t border-line/70 pt-5 md:mt-20" style={rise(590)}>
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             {PIPELINE.map((step) => (
               <div key={step.index} className="flex items-baseline gap-3">
@@ -96,8 +79,8 @@ export function CinematicHero() {
           <p className="mt-5 hidden font-mono text-[10px] tracking-[0.18em] text-mist md:block">
             16.5062° N — 80.6480° E · SURVEYED WITH EVIDENCE, SCORED WITHOUT GUESSWORK
           </p>
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
     </section>
   );
 }

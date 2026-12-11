@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+from app.core.config import settings
 from app.core.database import engine, Base, SessionLocal
 from app.models import BusinessModel, LeadModel, WebsiteAuditModel, SignalDefinition, DetectedOpportunity
 from app.api.routes import discovery, leads, website_audits, intelligence
@@ -30,9 +31,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+_cors_origins = [o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=_cors_origins or ["http://localhost:3000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -71,7 +74,7 @@ async def metadata():
         "features": {
             "business_discovery": True,
             "website_detection": True,
-            "lead_scoring": False,
+            "lead_scoring": True,
             "ai_analysis": False,
         },
     }

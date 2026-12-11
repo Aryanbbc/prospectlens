@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { TopoBackground } from "@/components/TopoBackground";
+import { MotionPreferenceApplier } from "@/components/MotionPreferenceApplier";
+import { MotionProvider } from "@/components/MotionProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -40,8 +42,11 @@ export default function RootLayout({
       className={`dark ${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable}`}
     >
       <body className="bg-void text-bone antialiased">
+        <MotionPreferenceApplier />
         <TopoBackground />
-        <div className="relative z-10">{children}</div>
+        <MotionProvider>
+          <div className="relative z-10">{children}</div>
+        </MotionProvider>
       </body>
     </html>
   );
