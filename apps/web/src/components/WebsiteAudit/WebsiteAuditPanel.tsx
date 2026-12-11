@@ -11,9 +11,10 @@ interface Props {
   businessName: string;
   hasWebsite: boolean;
   websiteStatus: string;
+  onAuditComplete?: () => void;
 }
 
-export const WebsiteAuditPanel = ({ leadId, businessName, hasWebsite, websiteStatus }: Props) => {
+export const WebsiteAuditPanel = ({ leadId, businessName, hasWebsite, websiteStatus, onAuditComplete }: Props) => {
   const [audits, setAudits] = useState<WebsiteAuditResult[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuditing, setIsAuditing] = useState(false);
@@ -51,6 +52,9 @@ export const WebsiteAuditPanel = ({ leadId, businessName, hasWebsite, websiteSta
       const newAudit = await runWebsiteAudit(leadId);
       setAudits([newAudit, ...audits]);
       setSelectedAudit(newAudit);
+      // Scoring runs automatically server-side; let the parent refresh
+      // so the lead card shows the new score without a page reload.
+      onAuditComplete?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to run audit.');
     } finally {
@@ -58,17 +62,17 @@ export const WebsiteAuditPanel = ({ leadId, businessName, hasWebsite, websiteSta
     }
   }
 
-  if (isLoading) return <div className="text-zinc-500 text-sm p-4">Loading audits...</div>;
+  if (isLoading) return <div className="text-mist text-sm p-4">Loading audits...</div>;
 
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h3 className="text-lg font-semibold text-zinc-100">Website Intelligence: {businessName}</h3>
+        <h3 className="text-lg font-semibold text-bone">Website Intelligence: {businessName}</h3>
         {hasWebsite && (
           <button
             onClick={handleRunAudit}
             disabled={isAuditing}
-            className="px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-950 text-xs font-medium rounded transition disabled:opacity-50"
+            className="px-3 py-1.5 bg-bone hover:bg-bone-dim text-abyss text-xs font-medium rounded transition disabled:opacity-50"
           >
             {isAuditing ? 'Auditing...' : 'Run New Audit'}
           </button>
@@ -76,7 +80,7 @@ export const WebsiteAuditPanel = ({ leadId, businessName, hasWebsite, websiteSta
       </div>
 
       {!hasWebsite && (
-        <div className="p-4 bg-zinc-950 border border-zinc-800 rounded text-sm text-zinc-400">
+        <div className="p-4 bg-abyss border border-line rounded text-sm text-fog">
           {websiteStatus === 'No website listed'
             ? 'No website is recorded in OpenStreetMap.'
             : 'Website availability is unverified.'}

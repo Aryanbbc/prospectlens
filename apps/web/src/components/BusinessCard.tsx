@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from 'react';
-import { Business } from '@/types/business';
-import { WebsiteStatusBadge } from './WebsiteStatusBadge';
-import { saveLead } from '@/services/api';
+import { useState } from "react";
+import { Business } from "@/types/business";
+import { WebsiteStatusBadge } from "./WebsiteStatusBadge";
+import { saveLead } from "@/services/api";
 
 export const BusinessCard = ({ business }: { business: Business }) => {
   const [isSaving, setIsSaving] = useState(false);
@@ -14,13 +14,13 @@ export const BusinessCard = ({ business }: { business: Business }) => {
     setIsSaving(true);
     setErrorMsg(null);
     try {
-      await saveLead({ business, status: 'new' });
+      await saveLead({ business, status: "new" });
       setIsSaved(true);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to save';
-      if (message.includes('already saved')) {
+      const message = err instanceof Error ? err.message : "Failed to save";
+      if (message.includes("already saved")) {
         setIsSaved(true);
-        setErrorMsg('Already saved');
+        setErrorMsg("Already saved");
       } else {
         setErrorMsg(message);
       }
@@ -30,46 +30,62 @@ export const BusinessCard = ({ business }: { business: Business }) => {
   };
 
   return (
-    <div className="border border-zinc-800 bg-zinc-900 rounded-lg p-4 hover:border-zinc-700 transition-colors flex flex-col justify-between">
+    <article className="pl-surface pl-surface-hover flex flex-col justify-between rounded-[2px] p-5">
       <div>
-        <div className="flex justify-between items-start mb-2">
-          <h3 className="text-lg font-semibold text-zinc-100">{business.name}</h3>
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-mist">
+            {business.category}
+          </p>
           <WebsiteStatusBadge status={business.website_status} />
         </div>
-        <p className="text-sm text-zinc-400 capitalize mb-1">{business.category}</p>
-        <p className="text-sm text-zinc-400 text-xs">{business.address || 'Address not specified'}, {business.city}</p>
+        <h3 className="text-[17px] font-semibold leading-snug tracking-tight text-bone">
+          {business.name}
+        </h3>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-fog">
+          {business.address || "Address not specified"}, {business.city}
+        </p>
 
-        <div className="mt-4 pt-4 border-t border-zinc-800 flex flex-col gap-2">
+        <div className="mt-4 space-y-2 border-t border-line-soft pt-4 text-[13px]">
           {business.phone && (
-            <p className="text-sm text-zinc-300">📞 {business.phone}</p>
+            <p className="text-bone-dim">
+              <span className="mr-2 font-mono text-[9px] uppercase tracking-[0.2em] text-mist">Tel</span>
+              {business.phone}
+            </p>
           )}
           {business.website ? (
-            <a href={business.website} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-400 hover:underline">
-              🌐 {business.website}
-            </a>
+            <p className="truncate">
+              <span className="mr-2 font-mono text-[9px] uppercase tracking-[0.2em] text-mist">Web</span>
+              <a
+                href={business.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-bone underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-bone"
+              >
+                {business.website}
+              </a>
+            </p>
           ) : (
-            <p className="text-sm text-zinc-500">🌐 No website linked</p>
+            <p className="text-mist">
+              <span className="mr-2 font-mono text-[9px] uppercase tracking-[0.2em]">Web</span>
+              No website linked
+            </p>
           )}
         </div>
       </div>
 
-      <div className="mt-6 pt-4 border-t border-zinc-800 flex items-center justify-between">
-        <span className="text-[10px] text-zinc-600">ID: {business.osm_id}</span>
+      <div className="mt-6 flex items-center justify-between border-t border-line-soft pt-4">
+        <span className="font-mono text-[10px] tracking-wider text-mist">ID {business.osm_id}</span>
         <button
           onClick={handleSaveLead}
           disabled={isSaving || isSaved}
-          className={`px-3 py-1.5 rounded text-xs font-medium transition ${
-            isSaved
-              ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-800/60 cursor-default'
-              : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700'
-          }`}
+          className={isSaved ? "pl-btn-ghost !border-bone/40 !text-bone" : "pl-btn-ghost !py-2 text-xs"}
         >
-          {isSaving ? 'Saving...' : isSaved ? '✓ Saved' : 'Save as Lead'}
+          {isSaving ? "Saving…" : isSaved ? "✓ Saved" : "Save as lead"}
         </button>
       </div>
-      {errorMsg && errorMsg !== 'Already saved' && (
-        <p className="text-[10px] text-red-400 mt-2">{errorMsg}</p>
+      {errorMsg && errorMsg !== "Already saved" && (
+        <p className="mt-2 text-[11px] text-red-400" role="alert">{errorMsg}</p>
       )}
-    </div>
+    </article>
   );
 };

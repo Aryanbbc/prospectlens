@@ -19,8 +19,8 @@ function fmtDateTime(iso: string): string {
 
 function EmptyState({ children }: { children: string }) {
   return (
-    <div className="text-center py-8 border border-dashed border-zinc-800 rounded-lg">
-      <p className="text-sm text-zinc-500">{children}</p>
+    <div className="text-center py-8 border border-dashed border-line rounded-[2px]">
+      <p className="text-sm text-mist">{children}</p>
     </div>
   );
 }
@@ -28,8 +28,8 @@ function EmptyState({ children }: { children: string }) {
 function SectionHeader({ title, context }: { title: string; context?: string }) {
   return (
     <div className="mb-3">
-      <h3 className="text-base font-semibold text-zinc-100">{title}</h3>
-      {context && <p className="text-xs text-zinc-500 mt-0.5">{context}</p>}
+      <h3 className="text-base font-semibold text-bone">{title}</h3>
+      {context && <p className="text-xs text-mist mt-0.5">{context}</p>}
     </div>
   );
 }
@@ -38,7 +38,7 @@ function LeadLink() {
   return (
     <Link
       href="/leads"
-      className="text-xs text-blue-400 hover:underline shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900"
+      className="text-xs text-bone hover:underline shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bone focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
     >
       View saved lead →
     </Link>
@@ -96,28 +96,29 @@ export default function IntelligencePage() {
 
   const metrics = data
     ? [
-        { label: 'Total Leads', value: data.summary.total_leads, tone: 'text-zinc-100' },
-        { label: 'Scored Leads', value: data.summary.scored_leads, tone: 'text-zinc-100' },
+        { label: 'Total Leads', value: data.summary.total_leads, tone: 'text-bone' },
+        { label: 'Scored Leads', value: data.summary.scored_leads, tone: 'text-bone' },
         { label: 'Critical Leads', value: data.summary.critical_leads, tone: 'text-red-400' },
         { label: 'Critical Findings', value: data.summary.critical_findings, tone: 'text-red-400' },
         { label: 'Stale Audit Leads', value: data.summary.stale_audit_leads, tone: 'text-amber-300' },
-        { label: 'Unknown Audit Age', value: data.summary.unknown_audit_age_leads, tone: 'text-zinc-400' },
+        { label: 'Unknown Audit Age', value: data.summary.unknown_audit_age_leads, tone: 'text-fog' },
       ]
     : [];
 
   return (
-    <div className="flex h-screen bg-zinc-950 text-zinc-100">
+    <div className="flex h-screen bg-abyss text-bone">
       <Sidebar activeTab="overview" />
 
-      <main className="flex-1 overflow-y-auto">
-        <header className="border-b border-zinc-800 p-6 flex flex-wrap justify-between items-start gap-4">
+      <main className="flex-1 overflow-y-auto pt-16 md:pt-0">
+        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line px-6 py-6">
           <div>
-            <h2 className="text-xl font-semibold">Intelligence Overview</h2>
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="pl-eyebrow">01 — Overview</p>
+            <h2 className="pl-display mt-2 text-2xl uppercase text-bone">Intelligence Overview</h2>
+            <p className="mt-1 text-xs text-mist">
               Evidence-backed insights into your saved business opportunities.
             </p>
             {data && (
-              <p className="text-[11px] text-zinc-600 mt-1">
+              <p className="text-[11px] text-mist mt-1">
                 Generated {fmtDateTime(data.generated_at)}
               </p>
             )}
@@ -125,7 +126,7 @@ export default function IntelligencePage() {
           <button
             onClick={handleRefresh}
             disabled={isLoading}
-            className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-zinc-200 text-xs rounded transition focus:outline-none focus:ring-1 focus:ring-zinc-500"
+            className="px-3 py-1.5 bg-line hover:bg-line-strong disabled:opacity-50 text-bone-dim text-xs rounded transition focus:outline-none focus:ring-1 focus:ring-mist"
           >
             {isLoading ? 'Refreshing…' : 'Refresh'}
           </button>
@@ -133,11 +134,11 @@ export default function IntelligencePage() {
 
         <div className="p-6 space-y-8 max-w-6xl">
           {error && (
-            <div className="text-red-400 text-sm bg-red-950/20 p-4 rounded-lg border border-red-900/50 flex justify-between items-center gap-4">
+            <div className="text-red-400 text-sm bg-red-950/20 p-4 rounded-[2px] border border-red-900/50 flex justify-between items-center gap-4">
               <span>{error}</span>
               <button
                 onClick={handleRefresh}
-                className="text-xs text-zinc-200 bg-red-900/40 hover:bg-red-900/60 px-3 py-1.5 rounded transition shrink-0 focus:outline-none focus:ring-1 focus:ring-red-400"
+                className="text-xs text-bone-dim bg-red-900/40 hover:bg-red-900/60 px-3 py-1.5 rounded transition shrink-0 focus:outline-none focus:ring-1 focus:ring-red-400"
               >
                 Retry
               </button>
@@ -145,9 +146,9 @@ export default function IntelligencePage() {
           )}
 
           {isLoading ? (
-            <div className="text-center py-20 border border-zinc-800/60 rounded-lg">
-              <div className="inline-block animate-spin w-6 h-6 border-2 border-zinc-500 border-t-zinc-200 rounded-full mb-2"></div>
-              <p className="text-sm text-zinc-400">Loading intelligence insights…</p>
+            <div className="text-center py-20 border border-line/60 rounded-[2px]">
+              <div className="inline-block animate-spin w-6 h-6 border-2 border-mist border-t-bone-dim rounded-full mb-2"></div>
+              <p className="text-sm text-fog">Loading intelligence insights…</p>
             </div>
           ) : data ? (
             <>
@@ -155,8 +156,8 @@ export default function IntelligencePage() {
               <section aria-label="Overview metrics">
                 <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
                   {metrics.map((m) => (
-                    <div key={m.label} className="border border-zinc-800 bg-zinc-900 rounded-lg p-4">
-                      <p className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">{m.label}</p>
+                    <div key={m.label} className="border border-line bg-panel rounded-[2px] p-4">
+                      <p className="text-[10px] uppercase tracking-wider text-mist font-semibold">{m.label}</p>
                       <p className={`text-2xl font-semibold mt-1.5 ${m.tone}`}>{m.value}</p>
                     </div>
                   ))}
@@ -172,24 +173,24 @@ export default function IntelligencePage() {
                 {data.critical_findings.length === 0 ? (
                   <EmptyState>None. No critical findings on the latest recorded audits.</EmptyState>
                 ) : (
-                  <div className="border border-zinc-800 rounded-lg divide-y divide-zinc-800 bg-zinc-900">
+                  <div className="border border-line rounded-[2px] divide-y divide-line bg-panel">
                     {data.critical_findings.map((f, i) => (
                       <div key={`${f.lead_id}-${f.signal_id}-${f.audit_id}-${i}`} className="p-4 flex flex-wrap justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-zinc-100 break-words">{f.business_name}</span>
+                            <span className="font-semibold text-bone break-words">{f.business_name}</span>
                             <span className="text-[10px] px-2 py-0.5 rounded uppercase font-bold tracking-wider bg-red-950 text-red-400 border border-red-900">
                               {f.severity}
                             </span>
-                            <span className={`${badge} bg-zinc-800 text-zinc-400 border-zinc-700`}>{f.category}</span>
+                            <span className={`${badge} bg-line text-fog border-line-strong`}>{f.category}</span>
                           </div>
-                          <p className="text-sm text-zinc-200 mt-1.5">
+                          <p className="text-sm text-bone-dim mt-1.5">
                             {f.title ?? 'Signal metadata unavailable'}
                           </p>
-                          <p className="text-xs text-zinc-500 mt-0.5 max-w-xl break-words">
+                          <p className="text-xs text-mist mt-0.5 max-w-xl break-words">
                             {f.explanation ?? 'Signal metadata unavailable for this finding.'}
                           </p>
-                          <p className="text-[11px] text-zinc-600 mt-1.5">
+                          <p className="text-[11px] text-mist mt-1.5">
                             Latest audit #{f.audit_id} · {f.audit_status} · {fmtDate(f.audit_created_at)}
                             {f.metadata_source === 'current_definition' && ' · current signal definition'}
                           </p>
@@ -210,13 +211,13 @@ export default function IntelligencePage() {
                 {data.high_priority_leads.length === 0 ? (
                   <EmptyState>No scored opportunities yet. Scores appear after a website audit is scored.</EmptyState>
                 ) : (
-                  <div className="border border-zinc-800 rounded-lg divide-y divide-zinc-800 bg-zinc-900">
+                  <div className="border border-line rounded-[2px] divide-y divide-line bg-panel">
                     {data.high_priority_leads.map((l) => (
                       <div key={l.lead_id} className="p-4 flex flex-wrap justify-between gap-3 items-start">
                         <div className="min-w-0">
-                          <p className="font-semibold text-zinc-100 break-words">{l.business_name}</p>
-                          <p className="text-xs text-zinc-500 mt-0.5 capitalize">{l.business_city} · {l.score_status.replace('_', ' ')}</p>
-                          <p className="text-[11px] text-zinc-600 mt-1.5">
+                          <p className="font-semibold text-bone break-words">{l.business_name}</p>
+                          <p className="text-xs text-mist mt-0.5 capitalize">{l.business_city} · {l.score_status.replace('_', ' ')}</p>
+                          <p className="text-[11px] text-mist mt-1.5">
                             Snapshot {fmtDate(l.snapshot_created_at)} · algorithm v{l.algorithm_version}
                             {l.source_audit_id != null && (
                               <> · Source audit #{l.source_audit_id}
@@ -228,8 +229,8 @@ export default function IntelligencePage() {
                         </div>
                         <div className="flex items-center gap-4 shrink-0">
                           <p className="text-right">
-                            <span className="text-xl font-semibold text-zinc-100">{l.opportunity_score}</span>
-                            <span className="text-xs text-zinc-500"> / 100</span>
+                            <span className="text-xl font-semibold text-bone">{l.opportunity_score}</span>
+                            <span className="text-xs text-mist"> / 100</span>
                           </p>
                           <LeadLink />
                         </div>
@@ -248,20 +249,20 @@ export default function IntelligencePage() {
                 {data.stale_audits.length === 0 ? (
                   <EmptyState>None. All latest audits are within the 90-day evidence window.</EmptyState>
                 ) : (
-                  <div className="border border-zinc-800 rounded-lg divide-y divide-zinc-800 bg-zinc-900">
+                  <div className="border border-line rounded-[2px] divide-y divide-line bg-panel">
                     {data.stale_audits.map((a) => (
                       <div key={a.lead_id} className="p-4 flex flex-wrap justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-zinc-100 break-words">{a.business_name}</span>
+                            <span className="font-semibold text-bone break-words">{a.business_name}</span>
                             <span className={`${badge} bg-amber-950 text-amber-400 border border-amber-900`}>Stale</span>
-                            <span className={`${badge} bg-zinc-800 text-zinc-400 border-zinc-700`}>{a.audit_status}</span>
+                            <span className={`${badge} bg-line text-fog border-line-strong`}>{a.audit_status}</span>
                           </div>
-                          <p className="text-xs text-zinc-500 mt-1.5">
+                          <p className="text-xs text-mist mt-1.5">
                             Audit #{a.audit_id} · {fmtDate(a.audit_created_at)}
                             {a.audit_age_days != null && <> · {a.audit_age_days} days old</>}
                           </p>
-                          <p className="text-[11px] text-zinc-600 mt-0.5">
+                          <p className="text-[11px] text-mist mt-0.5">
                             {a.latest_snapshot_id != null
                               ? `Latest score ${a.latest_score ?? '—'} (snapshot #${a.latest_snapshot_id}, ${fmtDate(a.latest_snapshot_created_at)})`
                               : 'No score snapshot recorded'}
@@ -283,16 +284,16 @@ export default function IntelligencePage() {
                 {data.unknown_age_audits.length === 0 ? (
                   <EmptyState>None. Every latest audit has a recorded timestamp.</EmptyState>
                 ) : (
-                  <div className="border border-zinc-800 rounded-lg divide-y divide-zinc-800 bg-zinc-900">
+                  <div className="border border-line rounded-[2px] divide-y divide-line bg-panel">
                     {data.unknown_age_audits.map((a) => (
                       <div key={a.lead_id} className="p-4 flex flex-wrap justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-zinc-100 break-words">{a.business_name}</span>
-                            <span className={`${badge} bg-zinc-800 text-zinc-400 border border-zinc-700`}>Audit age unknown</span>
-                            <span className={`${badge} bg-zinc-800 text-zinc-400 border-zinc-700`}>{a.audit_status}</span>
+                            <span className="font-semibold text-bone break-words">{a.business_name}</span>
+                            <span className={`${badge} bg-line text-fog border border-line-strong`}>Audit age unknown</span>
+                            <span className={`${badge} bg-line text-fog border-line-strong`}>{a.audit_status}</span>
                           </div>
-                          <p className="text-xs text-zinc-500 mt-1.5">Audit #{a.audit_id} · no recorded audit date</p>
+                          <p className="text-xs text-mist mt-1.5">Audit #{a.audit_id} · no recorded audit date</p>
                         </div>
                         <LeadLink />
                       </div>
@@ -310,15 +311,15 @@ export default function IntelligencePage() {
                 {data.category_breakdown.length === 0 ? (
                   <EmptyState>No findings recorded on latest audits yet.</EmptyState>
                 ) : (
-                  <div className="border border-zinc-800 rounded-lg divide-y divide-zinc-800 bg-zinc-900">
+                  <div className="border border-line rounded-[2px] divide-y divide-line bg-panel">
                     {data.category_breakdown.map((c) => (
                       <div key={`${c.category}-${c.signal_id}`} className="px-4 py-3 flex flex-wrap justify-between gap-2 items-baseline">
                         <div className="min-w-0">
-                          <span className="text-sm font-medium text-zinc-200 capitalize">{c.category}</span>
-                          <span className="text-xs text-zinc-500 ml-2 break-words">{c.title ?? c.signal_id}</span>
-                          <span className="text-[10px] text-zinc-600 ml-2 uppercase tracking-wider">{c.severity}</span>
+                          <span className="text-sm font-medium text-bone-dim capitalize">{c.category}</span>
+                          <span className="text-xs text-mist ml-2 break-words">{c.title ?? c.signal_id}</span>
+                          <span className="text-[10px] text-mist ml-2 uppercase tracking-wider">{c.severity}</span>
                         </div>
-                        <p className="text-xs text-zinc-400 shrink-0">
+                        <p className="text-xs text-fog shrink-0">
                           {c.affected_leads} affected lead{c.affected_leads === 1 ? '' : 's'} · {c.finding_count} finding{c.finding_count === 1 ? '' : 's'}
                         </p>
                       </div>

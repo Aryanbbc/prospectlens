@@ -1,24 +1,27 @@
 "use client";
 
-import { useState, useMemo } from 'react';
-import { Sidebar } from '@/components/Sidebar';
-import { SearchBar } from '@/components/SearchBar';
-import { BusinessResults } from '@/components/BusinessResults';
-import { searchBusinesses } from '@/services/api';
-import { Business } from '@/types/business';
+import { useState, useMemo } from "react";
+import { Sidebar } from "@/components/Sidebar";
+import { SearchBar } from "@/components/SearchBar";
+import { BusinessResults } from "@/components/BusinessResults";
+import { CinematicHero } from "@/components/hero/CinematicHero";
+import { searchBusinesses } from "@/services/api";
+import { Business } from "@/types/business";
+
+const STATUS_FILTERS = ["All", "Website listed", "No website listed"] as const;
 
 export default function Home() {
-  const [city, setCity] = useState('Vijayawada, India');
-  const [category, setCategory] = useState('cafe');
+  const [city, setCity] = useState("Vijayawada, India");
+  const [category, setCategory] = useState("cafe");
   const [limit, setLimit] = useState(50);
   const [results, setResults] = useState<Business[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Client-side filtering and sorting
-  const [statusFilter, setStatusFilter] = useState<string>('All');
-  const [searchFilter, setSearchFilter] = useState<string>('');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [statusFilter, setStatusFilter] = useState<string>("All");
+  const [searchFilter, setSearchFilter] = useState<string>("");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,7 +31,7 @@ export default function Home() {
       const data = await searchBusinesses(city, category, limit);
       setResults(data);
     } catch {
-      setError('Failed to fetch businesses. Please check your API connection.');
+      setError("Failed to fetch businesses. Please check your API connection.");
       setResults([]);
     } finally {
       setIsLoading(false);
@@ -38,7 +41,7 @@ export default function Home() {
   const filteredAndSortedResults = useMemo(() => {
     let items = [...results];
 
-    if (statusFilter !== 'All') {
+    if (statusFilter !== "All") {
       items = items.filter((b) => b.website_status === statusFilter);
     }
 
@@ -53,106 +56,133 @@ export default function Home() {
 
     items.sort((a, b) => {
       const comp = a.name.localeCompare(b.name);
-      return sortOrder === 'asc' ? comp : -comp;
+      return sortOrder === "asc" ? comp : -comp;
     });
 
     return items;
   }, [results, statusFilter, searchFilter, sortOrder]);
 
   return (
-    <div className="flex h-screen bg-zinc-950 text-zinc-100">
+    <div className="flex min-h-screen bg-void text-bone">
       <Sidebar activeTab="discover" />
-      
-      <main className="flex-1 overflow-y-auto">
-        <header className="border-b border-zinc-800 p-6 flex justify-between items-center">
-          <h2 className="text-xl font-semibold capitalize">Discover Businesses</h2>
-          <span className="text-xs text-zinc-500">v0.1.0 • OpenStreetMap Powered</span>
-        </header>
 
-        <div className="p-6 space-y-6">
-          <SearchBar
-            city={city}
-            setCity={setCity}
-            category={category}
-            setCategory={setCategory}
-            limit={limit}
-            setLimit={setLimit}
-            onSearch={handleSearch}
-            isLoading={isLoading}
-          />
+      <main className="min-w-0 flex-1 pt-16 md:pt-0">
+        <CinematicHero />
 
-          {error && (
-            <div className="text-red-400 text-sm bg-red-950/20 p-4 rounded-lg border border-red-900/50 flex justify-between items-center">
-              <span>{error}</span>
-              <button
-                onClick={handleSearch}
-                className="text-xs text-zinc-200 bg-red-900/40 hover:bg-red-900/60 px-3 py-1.5 rounded transition"
-              >
-                Retry
-              </button>
-            </div>
-          )}
-
-          {/* Controls bar: Filters & Sorting */}
-          {results.length > 0 && (
-            <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between bg-zinc-900/50 border border-zinc-800/80 p-4 rounded-lg">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-zinc-400 mr-1">Status:</span>
-                {['All', 'Website listed', 'No website listed'].map((status) => (
-                  <button
-                    key={status}
-                    onClick={() => setStatusFilter(status)}
-                    className={`text-xs px-3 py-1.5 rounded-full border transition ${
-                      statusFilter === status
-                        ? 'bg-zinc-800 text-zinc-100 border-zinc-600'
-                        : 'text-zinc-400 border-zinc-800 hover:border-zinc-700'
-                    }`}
-                  >
-                    {status}
-                  </button>
-                ))}
+        <section id="discover" aria-label="Discover businesses" className="scroll-mt-20">
+          <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 md:py-16">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="pl-eyebrow">02 — Discover</p>
+                <h2 className="pl-display mt-3 text-3xl uppercase text-bone sm:text-4xl">
+                  Survey the terrain
+                </h2>
+                <p className="mt-2 max-w-lg text-sm leading-relaxed text-fog">
+                  Search by city and category. Results are live discovery data —
+                  save a prospect, then audit and score it from Saved Leads.
+                </p>
               </div>
-
-              <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-                <input
-                  type="text"
-                  placeholder="Filter results..."
-                  value={searchFilter}
-                  onChange={(e) => setSearchFilter(e.target.value)}
-                  className="bg-zinc-950 border border-zinc-800 rounded px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-zinc-700 w-full md:w-44"
-                />
-
-                <select
-                  value={sortOrder}
-                  onChange={(e) => setSortOrder(e.target.value as 'asc' | 'desc')}
-                  className="bg-zinc-950 border border-zinc-800 rounded px-3 py-1.5 text-xs text-zinc-300 focus:outline-none focus:border-zinc-700"
-                >
-                  <option value="asc">Name (A-Z)</option>
-                  <option value="desc">Name (Z-A)</option>
-                </select>
-              </div>
-            </div>
-          )}
-
-          {/* Result counter */}
-          {!isLoading && results.length > 0 && (
-            <div className="flex justify-between items-center text-xs text-zinc-400">
-              <span>
-                Showing {filteredAndSortedResults.length} of {results.length} total businesses
+              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-mist">
+                v0.1.0 · OpenStreetMap powered
               </span>
-              <span>Data: OpenStreetMap Contributors (ODbL)</span>
             </div>
-          )}
 
-          {isLoading ? (
-            <div className="text-center py-16 border border-zinc-800/60 rounded-lg">
-              <div className="inline-block animate-spin w-6 h-6 border-2 border-zinc-500 border-t-zinc-200 rounded-full mb-2"></div>
-              <p className="text-sm text-zinc-400">Querying OpenStreetMap discovery services...</p>
+            <div className="space-y-6">
+              <SearchBar
+                city={city}
+                setCity={setCity}
+                category={category}
+                setCategory={setCategory}
+                limit={limit}
+                setLimit={setLimit}
+                onSearch={handleSearch}
+                isLoading={isLoading}
+              />
+
+              {error && (
+                <div
+                  className="flex items-center justify-between gap-4 border border-red-400/30 bg-red-400/[0.06] px-4 py-3 text-sm text-red-300"
+                  role="alert"
+                >
+                  <span>{error}</span>
+                  <button onClick={handleSearch} className="pl-btn-danger shrink-0 !py-1.5 text-xs">
+                    Retry
+                  </button>
+                </div>
+              )}
+
+              {/* Controls bar: Filters & Sorting */}
+              {results.length > 0 && (
+                <div className="pl-surface flex flex-col items-start justify-between gap-4 rounded-[2px] p-4 md:flex-row md:items-center">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="pl-eyebrow mr-1">Status</span>
+                    {STATUS_FILTERS.map((status) => (
+                      <button
+                        key={status}
+                        type="button"
+                        data-active={statusFilter === status}
+                        onClick={() => setStatusFilter(status)}
+                        className="pl-chip"
+                        aria-pressed={statusFilter === status}
+                      >
+                        {status}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex w-full flex-wrap items-center gap-3 md:w-auto">
+                    <input
+                      type="text"
+                      aria-label="Filter results by name or address"
+                      placeholder="Filter results…"
+                      value={searchFilter}
+                      onChange={(e) => setSearchFilter(e.target.value)}
+                      className="pl-input !w-full md:!w-44"
+                    />
+                    <select
+                      aria-label="Sort results by name"
+                      value={sortOrder}
+                      onChange={(e) => setSortOrder(e.target.value as "asc" | "desc")}
+                      className="pl-input !w-auto"
+                    >
+                      <option value="asc">Name (A-Z)</option>
+                      <option value="desc">Name (Z-A)</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {!isLoading && results.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-mist">
+                  <span>
+                    Showing {filteredAndSortedResults.length} of {results.length} businesses
+                  </span>
+                  <span>Data © OpenStreetMap contributors (ODbL)</span>
+                </div>
+              )}
+
+              {isLoading ? (
+                <div className="pl-surface-flat rounded-[2px] px-6 py-20 text-center">
+                  <div className="pl-spinner mb-4" aria-hidden="true" />
+                  <p className="text-sm text-fog">Surveying discovery services…</p>
+                </div>
+              ) : (
+                <BusinessResults businesses={filteredAndSortedResults} />
+              )}
             </div>
-          ) : (
-            <BusinessResults businesses={filteredAndSortedResults} />
-          )}
-        </div>
+          </div>
+        </section>
+
+        <footer className="border-t border-line-soft">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-6 sm:px-8">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-mist">
+              ProspectLens — surveyed with evidence
+            </p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-mist">
+              Discovery © OpenStreetMap contributors
+            </p>
+          </div>
+        </footer>
       </main>
     </div>
   );
