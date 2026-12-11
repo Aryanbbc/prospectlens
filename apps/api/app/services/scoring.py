@@ -52,12 +52,13 @@ class ScoringService:
 
     @staticmethod
     def _pick_source_audit(lead_id: int, db) -> Optional[WebsiteAuditModel]:
-        """Pick the most recent *completed* audit for a lead.
+        """Pick the most recent audit for a lead (any status).
 
         Rules:
         - No audit -> return None (score becomes UNAVAILABLE).
-        - Failed latest audit -> excluded from active score, historical data preserved.
-        - Latest audit is the one with the greatest `created_at`.
+        - Latest audit is the one with the greatest `created_at`
+          (ties resolved by database row order); a failed/unreachable
+          latest audit is still returned and handled by the caller.
         """
         audits = (
             db.query(WebsiteAuditModel)

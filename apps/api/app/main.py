@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from app.core.database import engine, Base, SessionLocal
 from app.models import BusinessModel, LeadModel, WebsiteAuditModel, SignalDefinition, DetectedOpportunity
-from app.api.routes import discovery, leads, website_audits
+from app.api.routes import discovery, leads, website_audits, intelligence
 from app.services.intelligence import intelligence_service
 
 # Create database tables
@@ -40,6 +40,7 @@ app.add_middleware(
 
 app.include_router(discovery.router, prefix="/api/v1/discovery", tags=["discovery"])
 app.include_router(leads.router, prefix="/api/v1/leads", tags=["leads"])
+app.include_router(intelligence.router, prefix="/api/v1/intelligence", tags=["intelligence"])
 app.include_router(website_audits.router, prefix="/api/v1", tags=["website-audits"])
 
 

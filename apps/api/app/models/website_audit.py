@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Text, Boolean
+from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Text, Boolean, Index
 from datetime import datetime, timezone
 import enum
 from app.core.database import Base
@@ -43,3 +43,9 @@ class WebsiteAuditModel(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=True)
 
     lead = relationship("LeadModel")
+
+    __table_args__ = (
+        # Accelerates latest-audit-per-lead selection (insights dashboard):
+        # filter by lead_id, order by created_at DESC (NULLS LAST), id DESC.
+        Index('ix_website_audits_lead_created_id', 'lead_id', 'created_at', 'id'),
+    )

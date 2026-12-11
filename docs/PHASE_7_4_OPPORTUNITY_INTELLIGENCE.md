@@ -131,3 +131,69 @@ score-sort select (high→low / low→high / off) drives backend
 `sort_by=score&order=...` and disables the name-sort select while active.
 Existing loading/error/empty states, status pills, and client-side search
 are preserved.
+
+---
+
+# Milestone 3a — Actionable Intelligence API
+
+## Endpoint
+`GET /api/v1/intelligence/insights?limit=10` (limit 1–50, default 10; invalid → 422).
+Read-only aggregation over each lead's **latest audit** and **latest score
+snapshot**. Never recalculates scores, runs detection, or writes anything.
+
+## Latest-audit selection policy
+Exactly one audit per lead: any status, ordered by
+`created_at DESC NULLS LAST, id DESC` (explicit `created_at IS NULL` key
+first, portable across SQLite/PostgreSQL). Equal timestamps → higher id
+wins; all-null timestamps → higher id wins. Findings are evidence from
+that recorded audit — **not** independently re-verified live defects.
+(Scoring's `_pick_source_audit` behaves the same way — latest regardless
+of status; its docstring was corrected to match, behaviour unchanged.)
+
+## Response sections
+- `generated_at`, `summary` — full-dataset counts, unaffected by `limit`:
+  `total_leads`, `scored_leads` (leads whose latest snapshot exists),
+  `critical_leads`, `critical_findings`, `stale_audit_leads`,
+  `unknown_audit_age_leads`.
+- `critical_findings` — `DetectedOpportunity` rows on the latest audit
+  whose **current** `SignalDefinition.severity = 'critical'` (discovered by
+  severity, never hardcoded signal IDs; today only `WEBSITE_UNREACHABLE`
+  qualifies). Titles/explanations come from the current definition
+  (`metadata_source="current_definition"`) because this is a current view,
+  unlike stable M1 snapshot explanations. Ordered audit date desc (nulls
+  last), lead id, signal id.
+- `high_priority_leads` — "Highest Opportunity Scores": latest snapshot
+  (M2 policy `created_at DESC, id DESC`), score > 0, ordered score DESC,
+  lead id ASC. Includes snapshot id/version/dates plus source audit
+  id/status/date when available.
+- `stale_audits` — latest audit strictly older than 90 days
+  (`created_at < generated_at − 90d`; exactly 90 days is **not** stale),
+  oldest first, with `audit_age_days` and latest-snapshot metadata.
+  Stale evidence means "re-audit recommended", not a confirmed current defect.
+- `unknown_age_audits` — latest audit with NULL `created_at`:
+  `audit_age_days=null`, `age_classification="unknown"`, counted separately
+  from confirmed stale leads.
+- `category_breakdown` — SQL aggregation over latest-audit findings only,
+  grouped by actual `SignalDefinition.category` + signal: distinct
+  `affected_leads` and separate `finding_count`. Not shortened by `limit`.
+
+## Query strategy & index
+A small constant number of bounded SQL queries (~8: summary aggregates,
+critical detail/aggregate, high-priority, stale detail/aggregate,
+unknown-age detail, category aggregate) — latest-audit/latest-snapshot
+selection is done in correlated SQL subqueries, never by loading history
+into Python; no N+1. Added composite index
+`ix_website_audits_lead_created_id (lead_id, created_at, id)` accelerating
+latest-audit selection (`lead_id` equality + `created_at/id` ordering).
+`create_all` applies it only to fresh databases; existing installations
+should run:
+`CREATE INDEX IF NOT EXISTS ix_website_audits_lead_created_id ON website_audits (lead_id, created_at, id);`
+(No migration framework exists; queries remain correct without the index.)
+
+## Limitations
+- Critical severity currently maps to unreachable-website findings only.
+- A lead's latest audit may be failed/blocked; findings reflect that audit.
+- Critical findings do not contribute to opportunity scores (excluded in
+  Phase 7.3 by design) — sections are complementary, not additive.
+- Null-timestamp audits are reported as unknown-age, never assigned a
+  fabricated age.
