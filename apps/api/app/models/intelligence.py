@@ -17,9 +17,9 @@ class DetectedOpportunity(Base):
     __tablename__ = "detected_opportunities"
 
     id = Column(Integer, primary_key=True, index=True)
-    lead_id = Column(Integer, ForeignKey("leads.id"), nullable=False, index=True)
-    audit_id = Column(Integer, ForeignKey("website_audits.id"), nullable=False, index=True)
-    signal_id = Column(String, ForeignKey("signal_definitions.signal_id"), nullable=False, index=True)
+    lead_id = Column(Integer, ForeignKey("leads.id", ondelete="CASCADE", name="fk_detected_opportunities_lead_id"), nullable=False, index=True)
+    audit_id = Column(Integer, ForeignKey("website_audits.id", ondelete="CASCADE", name="fk_detected_opportunities_audit_id"), nullable=False, index=True)
+    signal_id = Column(String, ForeignKey("signal_definitions.signal_id", name="fk_detected_opportunities_signal_id"), nullable=False, index=True)
     evidence = Column(JSON, nullable=True)
     detected_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     algorithm_version = Column(String, nullable=False, default="1.0.0")
@@ -36,8 +36,11 @@ class LeadScoreSnapshot(Base):
     __tablename__ = "lead_score_snapshots"
 
     id = Column(Integer, primary_key=True, index=True)
-    lead_id = Column(Integer, ForeignKey("leads.id"), nullable=False, index=True)
-    audit_id = Column(Integer, ForeignKey("website_audits.id"), nullable=True, index=True)
+    # Snapshots die with their lead (CASCADE), but survive a standalone
+    # audit deletion (SET NULL) so historical score history is preserved
+    # whenever the audit row alone is removed.
+    lead_id = Column(Integer, ForeignKey("leads.id", ondelete="CASCADE", name="fk_lead_score_snapshots_lead_id"), nullable=False, index=True)
+    audit_id = Column(Integer, ForeignKey("website_audits.id", ondelete="SET NULL", name="fk_lead_score_snapshots_audit_id"), nullable=True, index=True)
     score = Column(Integer, nullable=True)
     status = Column(String, nullable=False) # "complete", "partial", "stale", "unavailable"
     algorithm_version = Column(String, nullable=False, default="1.0.0")

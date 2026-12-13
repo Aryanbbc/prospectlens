@@ -7,8 +7,10 @@ from app.models import BusinessModel, LeadModel, WebsiteAuditModel, SignalDefini
 from app.api.routes import discovery, leads, website_audits, intelligence
 from app.services.intelligence import intelligence_service
 
-# Create database tables
-Base.metadata.create_all(bind=engine)
+# Create database tables in development only. In production the schema is
+# owned by Alembic migrations (alembic upgrade head) — never create_all.
+if settings.ENVIRONMENT != "production":
+    Base.metadata.create_all(bind=engine)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

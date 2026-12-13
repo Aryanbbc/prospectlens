@@ -13,7 +13,7 @@ class WebsiteAuditModel(Base):
     __tablename__ = "website_audits"
 
     id = Column(Integer, primary_key=True, index=True)
-    lead_id = Column(Integer, ForeignKey("leads.id"), nullable=False, index=True)
+    lead_id = Column(Integer, ForeignKey("leads.id", ondelete="CASCADE", name="fk_website_audits_lead_id"), nullable=False, index=True)
     requested_url = Column(String, nullable=False)
 
     # Audit Status

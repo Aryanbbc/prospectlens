@@ -5,7 +5,9 @@ import { Sidebar } from "@/components/Sidebar";
 import { SearchBar } from "@/components/SearchBar";
 import { BusinessResults } from "@/components/BusinessResults";
 import { CinematicHero } from "@/components/hero/CinematicHero";
-import { searchBusinesses } from "@/services/api";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
+import { searchBusinesses, AuthRequiredError } from "@/services/api";
 import { Business } from "@/types/business";
 import { loadDiscoveryDefaults } from "@/lib/preferences";
 
@@ -16,15 +18,19 @@ export default function Home() {
   const [category, setCategory] = useState("cafe");
   const [limit, setLimit] = useState(50);
 
-  // Settings → discovery defaults (applied once, post-hydration).
+  const { isLoaded, isSignedIn, userId } = useAuth();
+  const router = useRouter();
+
+  // Settings → discovery defaults (per-account, applied post-hydration).
   // Post-hydration load avoids SSR/client value mismatch on controlled inputs.
-  /* eslint-disable react-hooks/set-state-in-effect -- one-time preference load */
+  /* eslint-disable react-hooks/set-state-in-effect -- preference load on auth ready */
   useEffect(() => {
-    const d = loadDiscoveryDefaults();
+    if (!isLoaded) return;
+    const d = loadDiscoveryDefaults(userId);
     setCity(d.city);
     setCategory(d.category);
     setLimit(d.limit);
-  }, []);
+  }, [isLoaded, userId]);
   /* eslint-enable react-hooks/set-state-in-effect */
   const [results, setResults] = useState<Business[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -37,12 +43,21 @@ export default function Home() {
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      router.push("/sign-in");
+      return;
+    }
     setIsLoading(true);
     setError(null);
     try {
       const data = await searchBusinesses(city, category, limit);
       setResults(data);
-    } catch {
+    } catch (err) {
+      if (err instanceof AuthRequiredError) {
+        router.push("/sign-in");
+        return;
+      }
       setError("Failed to fetch businesses. Please check your API connection.");
       setResults([]);
     } finally {

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Sidebar } from '@/components/Sidebar';
 import { getInsights } from '@/services/api';
+import { useAuth } from '@clerk/nextjs';
 import { InsightsResponse } from '@/types/intelligence';
 
 function fmtDate(iso: string | null): string {
@@ -61,7 +62,10 @@ export default function IntelligencePage() {
     };
   }, []);
 
+  const { isLoaded, isSignedIn } = useAuth();
+
   const handleRefresh = async () => {
+    if (!isLoaded || !isSignedIn) return;
     setIsLoading(true);
     setError(null);
     try {
@@ -77,6 +81,7 @@ export default function IntelligencePage() {
   };
 
   useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
     let isMounted = true;
     async function load() {
       setIsLoading(true);
@@ -92,7 +97,7 @@ export default function IntelligencePage() {
     }
     load();
     return () => { isMounted = false; };
-  }, []);
+  }, [isLoaded, isSignedIn]);
 
   const metrics = data
     ? [

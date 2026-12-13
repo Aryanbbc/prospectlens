@@ -21,7 +21,7 @@ def _make_lead(db_session, osm_id, name="Cafe", status="new"):
     db_session.add(biz)
     db_session.commit()
     db_session.refresh(biz)
-    lead = LeadModel(business_id=biz.id, status=status)
+    lead = LeadModel(business_id=biz.id, user_id="test-user", status=status)
     db_session.add(lead)
     db_session.commit()
     db_session.refresh(lead)

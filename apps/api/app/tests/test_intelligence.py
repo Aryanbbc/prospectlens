@@ -19,7 +19,7 @@ def sample_lead(db_session):
     )
     db_session.add(biz)
     db_session.commit()
-    lead = LeadModel(business_id=biz.id)
+    lead = LeadModel(business_id=biz.id, user_id="test-user")
     db_session.add(lead)
     db_session.commit()
     return lead

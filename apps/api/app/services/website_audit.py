@@ -9,9 +9,14 @@ from app.schemas.website_audit import WebsiteAuditResult
 logger = logging.getLogger(__name__)
 
 class WebsiteAuditService:
-    async def run_audit(self, db: Session, lead_id: int) -> WebsiteAuditModel:
-        # 1. Validate lead and website
-        lead = db.query(LeadModel).join(LeadModel.business).filter(LeadModel.id == lead_id).first()
+    async def run_audit(self, db: Session, lead_id: int, user_id: str) -> WebsiteAuditModel:
+        # 1. Validate lead ownership and website (cross-user id -> not found)
+        lead = (
+            db.query(LeadModel)
+            .join(LeadModel.business)
+            .filter(LeadModel.id == lead_id, LeadModel.user_id == user_id)
+            .first()
+        )
         if not lead:
             raise ValueError("Lead not found.")
 
@@ -73,11 +78,26 @@ class WebsiteAuditService:
 
         return audit_model
 
-    def get_lead_audits(self, db: Session, lead_id: int) -> List[WebsiteAuditModel]:
+    def get_lead_audits(self, db: Session, lead_id: int, user_id: str) -> List[WebsiteAuditModel]:
+        lead = db.query(LeadModel).filter(
+            LeadModel.id == lead_id, LeadModel.user_id == user_id
+        ).first()
+        if not lead:
+            raise ValueError("Lead not found.")
         return db.query(WebsiteAuditModel).filter(WebsiteAuditModel.lead_id == lead_id).order_by(WebsiteAuditModel.created_at.desc()).all()
 
-    def get_audit(self, db: Session, audit_id: int) -> WebsiteAuditModel:
-        audit = db.query(WebsiteAuditModel).filter(WebsiteAuditModel.id == audit_id).first()
+    def get_audit(self, db: Session, audit_id: int, user_id: str) -> WebsiteAuditModel:
+        # Never by audit_id alone: join through the parent lead and verify
+        # ownership, so a guessed audit id from another user reads as 404.
+        audit = (
+            db.query(WebsiteAuditModel)
+            .join(LeadModel, WebsiteAuditModel.lead_id == LeadModel.id)
+            .filter(
+                WebsiteAuditModel.id == audit_id,
+                LeadModel.user_id == user_id,
+            )
+            .first()
+        )
         if not audit:
             raise ValueError("Audit not found.")
         return audit

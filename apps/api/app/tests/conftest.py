@@ -42,6 +42,24 @@ def seed_signals(setup_db, db_session):
     intelligence_service.seed_signal_definitions(db_session)
     yield
 
+@pytest.fixture(autouse=True)
+def override_auth_dependency(request):
+    """Run business-logic tests authenticated as a fixed test user.
+
+    Tests marked ``real_auth`` skip this override and exercise the real
+    Clerk verifier (see test_auth_security.py). Authentication is never
+    disabled app-wide; the override is per-test and dependency-scoped.
+    """
+    if request.node.get_closest_marker("real_auth"):
+        yield
+        return
+    from app.core.security import get_current_user_id
+
+    app.dependency_overrides[get_current_user_id] = lambda: "test-user"
+    yield
+    app.dependency_overrides.pop(get_current_user_id, None)
+
+
 @pytest.fixture
 def sample_business_db(db_session):
     from app.models.business import BusinessModel
@@ -58,7 +76,7 @@ def sample_business_db(db_session):
     db_session.add(biz)
     db_session.commit()
 
-    lead = LeadModel(business_id=biz.id)
+    lead = LeadModel(business_id=biz.id, user_id="test-user")
     db_session.add(lead)
     db_session.commit()
     return lead

@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Sidebar } from '@/components/Sidebar';
 import { getLeads, updateLead, deleteLead } from '@/services/api';
+import { useAuth } from '@clerk/nextjs';
 import { Lead, LeadStatus } from '@/types/lead';
 import { WebsiteAuditPanel } from '@/components/WebsiteAudit/WebsiteAuditPanel';
 import { WebsiteStatusBadge } from '@/components/WebsiteStatusBadge';
@@ -39,7 +40,10 @@ export default function LeadsPage() {
   // Audit panel state
   const [auditingLead, setAuditingLead] = useState<Lead | null>(null);
 
+  const { isLoaded, isSignedIn } = useAuth();
+
   useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
     let isMounted = true;
     async function load() {
       setIsLoading(true);
@@ -63,7 +67,7 @@ export default function LeadsPage() {
     }
     load();
     return () => { isMounted = false; };
-  }, [scoreSort, selectedStatusFilter]);
+  }, [isLoaded, isSignedIn, scoreSort, selectedStatusFilter]);
 
   const handleOpenEdit = (lead: Lead) => {
     setEditingLead(lead);

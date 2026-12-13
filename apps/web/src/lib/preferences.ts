@@ -93,11 +93,20 @@ export function applyMotionPreference(): void {
   }
 }
 
-/* ---------------- Discovery defaults ---------------- */
+/* ---------------- Discovery defaults ----------------
+   Account-specific: stored per Clerk user id so two accounts on the same
+   browser never inherit each other's working defaults. Signed-out use
+   falls back to an "anonymous" bucket (and reads the pre-auth legacy key
+   once, read-only, so existing stored defaults are not lost). Motion
+   preference above stays device-level by design — it is an OS-adjacent
+   accessibility setting, and live synchronization depends on one value. */
 
-export function loadDiscoveryDefaults(): DiscoveryDefaults {
-  const raw = readRaw(DISCOVERY_KEY);
-  if (!raw) return { ...DEFAULT_DISCOVERY_DEFAULTS };
+function discoveryKey(userId?: string | null): string {
+  return `${DISCOVERY_KEY}:${userId ?? "anonymous"}`;
+}
+
+function parseDiscoveryDefaults(raw: string | null): DiscoveryDefaults | null {
+  if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as Partial<DiscoveryDefaults>;
     const limit = Number(parsed.limit);
@@ -110,17 +119,26 @@ export function loadDiscoveryDefaults(): DiscoveryDefaults {
       limit: Number.isFinite(limit) ? Math.min(100, Math.max(1, Math.round(limit))) : DEFAULT_DISCOVERY_DEFAULTS.limit,
     };
   } catch {
-    return { ...DEFAULT_DISCOVERY_DEFAULTS };
+    return null;
   }
 }
 
-export function saveDiscoveryDefaults(defaults: DiscoveryDefaults): void {
-  writeRaw(DISCOVERY_KEY, JSON.stringify(defaults));
+export function loadDiscoveryDefaults(userId?: string | null): DiscoveryDefaults {
+  return (
+    parseDiscoveryDefaults(readRaw(discoveryKey(userId))) ??
+    parseDiscoveryDefaults(readRaw(DISCOVERY_KEY)) ??
+    { ...DEFAULT_DISCOVERY_DEFAULTS }
+  );
 }
 
-export function clearAllPreferences(): void {
+export function saveDiscoveryDefaults(defaults: DiscoveryDefaults, userId?: string | null): void {
+  writeRaw(discoveryKey(userId), JSON.stringify(defaults));
+}
+
+export function clearAllPreferences(userId?: string | null): void {
   writeRaw(MOTION_KEY, null);
   writeRaw(DISCOVERY_KEY, null);
+  writeRaw(discoveryKey(userId), null);
   applyMotionPreference();
   try {
     if (typeof window !== "undefined") {

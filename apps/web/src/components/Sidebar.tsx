@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
+import { Show, UserButton } from "@clerk/nextjs";
+import { clerkAppearance } from "@/lib/clerkAppearance";
 
 interface SidebarProps {
   activeTab: string;
@@ -94,6 +96,25 @@ function Brand({ collapsed }: { collapsed?: boolean }) {
   );
 }
 
+function AuthControl({ collapsed }: { collapsed?: boolean }) {
+  return (
+    <>
+      <Show when="signed-in">
+        <UserButton appearance={clerkAppearance} />
+      </Show>
+      <Show when="signed-out">
+        <Link
+          href="/sign-in"
+          aria-label="Sign in"
+          className="pl-btn-ghost !px-3 !py-1.5 text-xs"
+        >
+          {collapsed ? "→" : "Sign in"}
+        </Link>
+      </Show>
+    </>
+  );
+}
+
 export const Sidebar = ({ activeTab }: SidebarProps) => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -127,6 +148,9 @@ export const Sidebar = ({ activeTab }: SidebarProps) => {
         <span className="font-semibold tracking-tight text-bone">
           Prospect<span className="text-fog">Lens</span>
         </span>
+        <div className="ml-auto flex items-center">
+          <AuthControl />
+        </div>
       </div>
 
       <AnimatePresence>
@@ -150,9 +174,12 @@ export const Sidebar = ({ activeTab }: SidebarProps) => {
             >
               <Brand />
               <NavList activeTab={activeTab} onNavigate={() => setMobileOpen(false)} />
-              <p className="border-t border-line-soft p-4 font-mono text-[10px] uppercase tracking-[0.2em] text-mist">
-                Field system · online
-              </p>
+              <div className="space-y-3 border-t border-line-soft p-4">
+                <AuthControl />
+                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-mist">
+                  Field system · online
+                </p>
+              </div>
             </motion.aside>
           </div>
         )}
@@ -165,6 +192,14 @@ export const Sidebar = ({ activeTab }: SidebarProps) => {
         <Brand collapsed={collapsed} />
         <NavList activeTab={activeTab} collapsed={collapsed} />
         <div className="space-y-3 border-t border-line-soft p-3">
+          <div className="flex items-center gap-2.5 px-1">
+            <AuthControl collapsed={collapsed} />
+            {!collapsed && (
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-mist">
+                Account
+              </span>
+            )}
+          </div>
           {!collapsed && (
             <p className="flex items-center gap-2 px-1 font-mono text-[10px] uppercase tracking-[0.18em] text-mist">
               <span className="pl-pulse-dot h-1.5 w-1.5 rounded-full bg-bone" aria-hidden="true" />

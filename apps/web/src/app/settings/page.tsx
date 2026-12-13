@@ -12,6 +12,7 @@ import {
   systemPrefersReducedMotion,
   type MotionPreference,
 } from "@/lib/preferences";
+import { useAuth } from "@clerk/nextjs";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
 const HAS_MAPS_KEY = Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
@@ -77,12 +78,10 @@ export default function SettingsPage() {
 
   // One-time post-hydration load of persisted preferences (avoids SSR mismatch).
   /* eslint-disable react-hooks/set-state-in-effect -- one-time preference load */
+  const { isLoaded, userId } = useAuth();
+
   useEffect(() => {
     setMotion(loadMotionPreference());
-    const d = loadDiscoveryDefaults();
-    setCity(d.city);
-    setCategory(d.category);
-    setLimitText(String(d.limit));
     setSystemReduced(systemPrefersReducedMotion());
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onChange = () => setSystemReduced(mq.matches);
@@ -92,6 +91,17 @@ export default function SettingsPage() {
       if (flashTimer.current) clearTimeout(flashTimer.current);
     };
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  // Discovery defaults are per-account: load once auth identity is known.
+  /* eslint-disable react-hooks/set-state-in-effect -- preference load on auth ready */
+  useEffect(() => {
+    if (!isLoaded) return;
+    const d = loadDiscoveryDefaults(userId);
+    setCity(d.city);
+    setCategory(d.category);
+    setLimitText(String(d.limit));
+  }, [isLoaded, userId]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const resolvedLabel =
@@ -112,11 +122,14 @@ export default function SettingsPage() {
   const persistDefaults = (next: { city: string; category: string; limitText: string }) => {
     const limit = Number(next.limitText);
     if (!Number.isFinite(limit)) return;
-    saveDiscoveryDefaults({
-      city: next.city.trim() || "Vijayawada, India",
-      category: next.category,
-      limit: Math.min(100, Math.max(1, Math.round(limit))),
-    });
+    saveDiscoveryDefaults(
+      {
+        city: next.city.trim() || "Vijayawada, India",
+        category: next.category,
+        limit: Math.min(100, Math.max(1, Math.round(limit))),
+      },
+      userId,
+    );
     flash("Discovery defaults saved — applied on Discover and Map.");
   };
 
@@ -134,7 +147,7 @@ export default function SettingsPage() {
   };
 
   const handleReset = () => {
-    clearAllPreferences();
+    clearAllPreferences(userId);
     setMotion("auto");
     setCity("Vijayawada, India");
     setCategory("cafe");

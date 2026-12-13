@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import { useAuth } from "@clerk/nextjs";
 import { HeroCanvas } from "./HeroCanvas";
 
 const PIPELINE = [
@@ -19,6 +20,8 @@ const PIPELINE = [
  * agree, and the content is visible even if JavaScript never runs.
  */
 export function CinematicHero() {
+  const { isLoaded, isSignedIn } = useAuth();
+  const signedOut = isLoaded && !isSignedIn;
   const rise = (delayMs: number): CSSProperties =>
     ({ "--rise-delay": `${delayMs}ms` }) as CSSProperties;
 
@@ -49,10 +52,17 @@ export function CinematicHero() {
         </p>
 
         <div className="pl-rise mt-9 flex flex-wrap items-center gap-3" style={rise(480)}>
-          <a href="#discover" className="pl-btn-primary">
-            Begin discovery
-            <span aria-hidden="true">↓</span>
-          </a>
+          {signedOut ? (
+            <Link href="/sign-in" className="pl-btn-primary">
+              Begin discovery
+              <span aria-hidden="true">↓</span>
+            </Link>
+          ) : (
+            <a href="#discover" className="pl-btn-primary">
+              Begin discovery
+              <span aria-hidden="true">↓</span>
+            </a>
+          )}
           <Link href="/map" className="pl-btn-ghost">
             View intelligence map
             <span aria-hidden="true">↗</span>

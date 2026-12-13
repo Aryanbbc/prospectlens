@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { WebsiteAuditResult } from '@/types/website-audit';
 import { runWebsiteAudit, getWebsiteAudits } from '@/services/api';
+import { useAuth } from '@clerk/nextjs';
 import { AuditHistory } from './AuditHistory';
 import { AuditResultView } from './AuditResultView';
 
@@ -21,7 +22,10 @@ export const WebsiteAuditPanel = ({ leadId, businessName, hasWebsite, websiteSta
   const [error, setError] = useState<string | null>(null);
   const [selectedAudit, setSelectedAudit] = useState<WebsiteAuditResult | null>(null);
 
+  const { isLoaded, isSignedIn } = useAuth();
+
   useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
     let isMounted = true;
 
     async function runLoad() {
@@ -43,7 +47,7 @@ export const WebsiteAuditPanel = ({ leadId, businessName, hasWebsite, websiteSta
 
     runLoad();
     return () => { isMounted = false; };
-  }, [leadId]);
+  }, [leadId, isLoaded, isSignedIn]);
 
   async function handleRunAudit() {
     setIsAuditing(true);

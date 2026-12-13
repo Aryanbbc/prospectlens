@@ -24,7 +24,7 @@ def _make_lead(db_session, osm_id, name="Cafe"):
     db_session.add(biz)
     db_session.commit()
     db_session.refresh(biz)
-    lead = LeadModel(business_id=biz.id, status="new")
+    lead = LeadModel(business_id=biz.id, user_id="test-user", status="new")
     db_session.add(lead)
     db_session.commit()
     db_session.refresh(lead)
@@ -80,7 +80,7 @@ def _make_snapshot(db_session, lead, score, created_at, audit_id=None,
 
 
 def _insights(db_session, limit=10):
-    return InsightsService.get_insights(db_session, limit=limit, as_of=AS_OF)
+    return InsightsService.get_insights(db_session, "test-user", limit=limit, as_of=AS_OF)
 
 
 def test_critical_finding_on_latest_audit_returned(db_session):

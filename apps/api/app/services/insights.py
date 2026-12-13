@@ -73,7 +73,9 @@ class InsightsService:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def get_insights(db: Session, limit: int = 10, as_of: Optional[datetime] = None) -> Dict[str, Any]:
+    def get_insights(db: Session, user_id: str, limit: int = 10, as_of: Optional[datetime] = None) -> Dict[str, Any]:
+        # Every query below is rooted at LeadModel and filtered to the
+        # authenticated owner; signal definitions stay global reference data.
         now = InsightsService._aware(as_of) or datetime.now(timezone.utc)
         from datetime import timedelta
         cutoff = now - timedelta(days=STALE_AFTER_DAYS)
@@ -88,6 +90,7 @@ class InsightsService:
         total_leads, scored_leads = (
             db.query(func.count(LeadModel.id), func.count(LeadScoreSnapshot.id))
             .outerjoin(LeadScoreSnapshot, LeadScoreSnapshot.id == latest_snapshot_id)
+            .filter(LeadModel.user_id == user_id)
             .one()
         )
 
@@ -101,6 +104,7 @@ class InsightsService:
             .join(DetectedOpportunity, DetectedOpportunity.audit_id == WebsiteAuditModel.id)
             .join(SignalDefinition, SignalDefinition.signal_id == DetectedOpportunity.signal_id)
             .filter(SignalDefinition.severity == "critical")
+            .filter(LeadModel.user_id == user_id)
             .one()
         )
 
@@ -115,6 +119,7 @@ class InsightsService:
             )
             .select_from(LeadModel)
             .join(WebsiteAuditModel, (WebsiteAuditModel.id == latest_audit_id) & (WebsiteAuditModel.lead_id == LeadModel.id))
+            .filter(LeadModel.user_id == user_id)
             .one()
         )
         critical_rows = (
@@ -124,6 +129,7 @@ class InsightsService:
             .join(DetectedOpportunity, DetectedOpportunity.audit_id == WebsiteAuditModel.id)
             .join(SignalDefinition, SignalDefinition.signal_id == DetectedOpportunity.signal_id)
             .filter(SignalDefinition.severity == "critical")
+            .filter(LeadModel.user_id == user_id)
             .order_by(
                 WebsiteAuditModel.created_at.is_(None).asc(),
                 WebsiteAuditModel.created_at.desc(),
@@ -160,6 +166,7 @@ class InsightsService:
             .join(LeadScoreSnapshot, LeadScoreSnapshot.id == latest_snapshot_id)
             .outerjoin(WebsiteAuditModel, WebsiteAuditModel.id == LeadScoreSnapshot.audit_id)
             .filter(LeadScoreSnapshot.score.isnot(None), LeadScoreSnapshot.score > 0)
+            .filter(LeadModel.user_id == user_id)
             .order_by(LeadScoreSnapshot.score.desc(), LeadModel.id.asc())
             .limit(limit)
             .all()
@@ -188,6 +195,7 @@ class InsightsService:
                 .join(BusinessModel, business_join)
                 .join(WebsiteAuditModel, WebsiteAuditModel.id == latest_audit_id)
                 .outerjoin(LeadScoreSnapshot, LeadScoreSnapshot.id == latest_snapshot_id)
+                .filter(LeadModel.user_id == user_id)
             )
             if stale:
                 q = q.filter(WebsiteAuditModel.created_at.isnot(None),
@@ -238,6 +246,7 @@ class InsightsService:
             .join(WebsiteAuditModel, (WebsiteAuditModel.id == latest_audit_id) & (WebsiteAuditModel.lead_id == LeadModel.id))
             .join(DetectedOpportunity, DetectedOpportunity.audit_id == WebsiteAuditModel.id)
             .join(SignalDefinition, SignalDefinition.signal_id == DetectedOpportunity.signal_id)
+            .filter(LeadModel.user_id == user_id)
             .group_by(
                 SignalDefinition.category,
                 DetectedOpportunity.signal_id,

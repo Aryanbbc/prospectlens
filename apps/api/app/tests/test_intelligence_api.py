@@ -24,7 +24,7 @@ def _make_lead(db_session, osm_id):
     db_session.add(biz)
     db_session.commit()
     db_session.refresh(biz)
-    lead = LeadModel(business_id=biz.id)
+    lead = LeadModel(business_id=biz.id, user_id="test-user")
     db_session.add(lead)
     db_session.commit()
     db_session.refresh(lead)
@@ -224,17 +224,40 @@ def test_get_lead_score_missing_signal_metadata(db_session, sample_business_db):
 
     # (b) New scoring when definition is missing at scoring time:
     # explicit nulls persisted, metadata_source="snapshot".
+    # This simulates a legacy orphan opportunity (created before FK
+    # enforcement existed). Arranged over a raw sqlite3 connection so FK
+    # toggling is deterministic (the pragma is a no-op inside an open
+    # transaction and pooled SQLAlchemy connections are not guaranteed
+    # to be the same one across commits).
+    import sqlite3
+
+    from app.core.database import engine as sa_engine
+
     lead2 = _make_lead(db_session, "node/9991")
     audit2 = _make_audit(db_session, lead2)
-    db_session.query(SignalDefinition).filter(
-        SignalDefinition.signal_id == "HTTPS_MISSING"
-    ).delete()
-    db_session.commit()
-    db_session.add(DetectedOpportunity(
-        lead_id=lead2.id, audit_id=audit2.id, signal_id="HTTPS_MISSING",
-        evidence={"confidence": "high"},
-    ))
-    db_session.commit()
+    raw = sqlite3.connect(sa_engine.url.database)
+    try:
+        raw.execute("PRAGMA foreign_keys=OFF")
+        raw.execute(
+            "DELETE FROM signal_definitions WHERE signal_id = 'HTTPS_MISSING'"
+        )
+        raw.execute(
+            "INSERT INTO detected_opportunities"
+            " (lead_id, audit_id, signal_id, evidence, detected_at, algorithm_version)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                lead2.id,
+                audit2.id,
+                "HTTPS_MISSING",
+                '{"confidence": "high"}',
+                datetime.now(timezone.utc).replace(tzinfo=None).isoformat(sep=" "),
+                "1.0.0",
+            ),
+        )
+        raw.commit()
+    finally:
+        raw.close()
+    db_session.expire_all()
     ScoringService.score_lead(lead2.id)
 
     response = client.get(f"/api/v1/leads/{lead2.id}/score")

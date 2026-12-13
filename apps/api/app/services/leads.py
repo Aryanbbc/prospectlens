@@ -24,7 +24,9 @@ class DuplicateLeadError(LeadError):
         super().__init__(message, status_code=409)
 
 class LeadService:
-    def create_lead(self, db: Session, payload: LeadCreate) -> LeadModel:
+    def create_lead(self, db: Session, payload: LeadCreate, user_id: str) -> LeadModel:
+        # user_id is the trusted Clerk subject from get_current_user_id.
+        # Required — never defaulted: unowned leads must not be creatable.
         # Resolve business details
         biz_data = None
         if payload.business:
@@ -77,8 +79,12 @@ class LeadService:
                 db.add(business)
                 db.flush() # Flush to get business.id without committing transaction yet
 
-            # Check if lead already exists for this business
-            existing_lead = db.query(LeadModel).filter(LeadModel.business_id == business.id).first()
+            # Duplicate is per-user: the same shared business may be saved
+            # independently by different users.
+            existing_lead = db.query(LeadModel).filter(
+                LeadModel.business_id == business.id,
+                LeadModel.user_id == user_id,
+            ).first()
             if existing_lead:
                 raise DuplicateLeadError("This business is already saved as a lead.")
 
@@ -86,6 +92,7 @@ class LeadService:
 
             lead = LeadModel(
                 business_id=business.id,
+                user_id=user_id,
                 status=status_val,
                 notes=payload.notes,
                 follow_up_date=payload.follow_up_date
@@ -109,7 +116,7 @@ class LeadService:
             logger.error("Unexpected error while creating lead: %s", str(e))
             raise LeadError(f"Failed to create lead: {str(e)}", status_code=500)
 
-    def get_leads(self, db: Session, status: Optional[str] = None, skip: int = 0, limit: int = 50,
+    def get_leads(self, db: Session, user_id: str, status: Optional[str] = None, skip: int = 0, limit: int = 50,
                   sort_by: Optional[str] = None, order: str = "desc") -> List[LeadModel]:
         """List leads, optionally sorted by latest opportunity score.
 
@@ -139,6 +146,7 @@ class LeadService:
                 LeadScoreSnapshot.algorithm_version,
             )
             .outerjoin(LeadScoreSnapshot, LeadScoreSnapshot.id == latest_snapshot_id)
+            .filter(LeadModel.user_id == user_id)
         )
         if status:
             query = query.filter(LeadModel.status == status)
@@ -162,14 +170,19 @@ class LeadService:
             leads.append(lead)
         return leads
 
-    def get_lead_by_id(self, db: Session, lead_id: int) -> LeadModel:
-        lead = db.query(LeadModel).filter(LeadModel.id == lead_id).first()
+    def get_lead_by_id(self, db: Session, lead_id: int, user_id: str) -> LeadModel:
+        # Single-record choke point: id AND owner must both match, so a
+        # cross-user probe is indistinguishable from a missing record (404).
+        lead = db.query(LeadModel).filter(
+            LeadModel.id == lead_id,
+            LeadModel.user_id == user_id,
+        ).first()
         if not lead:
             raise LeadNotFoundError(f"Lead with id {lead_id} not found.")
         return lead
 
-    def update_lead(self, db: Session, lead_id: int, payload: LeadUpdate) -> LeadModel:
-        lead = self.get_lead_by_id(db, lead_id)
+    def update_lead(self, db: Session, lead_id: int, payload: LeadUpdate, user_id: str) -> LeadModel:
+        lead = self.get_lead_by_id(db, lead_id, user_id)
 
         update_data = payload.model_dump(exclude_unset=True)
         if "status" in update_data and update_data["status"] is not None:
@@ -189,8 +202,8 @@ class LeadService:
             logger.error("Error updating lead id %d: %s", lead_id, str(e))
             raise LeadError(f"Failed to update lead: {str(e)}", status_code=500)
 
-    def delete_lead(self, db: Session, lead_id: int) -> bool:
-        lead = self.get_lead_by_id(db, lead_id)
+    def delete_lead(self, db: Session, lead_id: int, user_id: str) -> bool:
+        lead = self.get_lead_by_id(db, lead_id, user_id)
         try:
             db.delete(lead)
             db.commit()
