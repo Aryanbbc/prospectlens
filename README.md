@@ -283,6 +283,14 @@ Revisions: `1723619783a0` (baseline) → `590ec303d797` (lead ownership: `leads.
 
 ---
 
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for the full license text.
+
+Copyright (c) 2026 Aryan Kumar
+
+---
+
 ## Planned / Future Development
 - Advanced lead filtering and segmentation.
 - User authentication and multi-user team support.
